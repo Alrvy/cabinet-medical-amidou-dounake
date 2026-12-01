@@ -5,6 +5,10 @@ window.CABINET = {
   // En-tête des ordonnances et des reçus
   adresse: "Banconi Zekenekorobougou, face à la pharmacie Djiguiya au Razel — Bamako, Mali",
   telephones: "66 88 60 33 / 76 44 40 52",
+  // Ordonnance (reprend le carnet papier du cabinet)
+  adresseOrdonnance: "Banconi Zèkènèkorobougou Face à la Pharmacie Djiguiya au Razel",
+  voeuxOrdonnance: "Avec nos Vœux de Meilleure Santé",
+  fondOrdonnance: "#f5cde0",   // couleur du papier (rose du carnet) ; "#ffffff" pour économiser l'encre
 
   // Numéro WhatsApp qui reçoit les demandes de rendez-vous (format international, sans + ni espaces)
   whatsapp: "22366886033",

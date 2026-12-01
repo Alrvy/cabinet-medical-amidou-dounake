@@ -102,6 +102,19 @@
   G.fcfa = function (n) { return Number(n || 0).toLocaleString("fr-FR").replace(/ | /g, " ") + " FCFA"; };
 
   // Impression d'un document (ordonnance, reçu) dans une fenêtre dédiée, à l'en-tête du cabinet
+  // Page d'impression entièrement personnalisée (ex. ordonnance au modèle du carnet du cabinet)
+  G.imprimerPage = function (titre, css, corps) {
+    var w = window.open("", "_blank", "width=820,height=900");
+    if (!w) { G.toast("Autorisez les fenêtres pop-up pour imprimer.", true); return; }
+    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + G.esc(titre) + '</title><style>' + css +
+      '@media screen{.noprint{text-align:center;margin:10px 0 16px}.noprint button{font-size:15px;padding:8px 18px;cursor:pointer}}' +
+      '@media print{.noprint{display:none}}</style></head><body>' +
+      '<div class="noprint"><button onclick="window.print()">🖨️ Imprimer</button></div>' + corps + '</body></html>');
+    w.document.close();
+    w.focus();
+    setTimeout(function () { try { w.print(); } catch (e) { /* bouton Imprimer disponible */ } }, 500);
+  };
+
   G.imprimer = function (titre, corps, format) {
     var w = window.open("", "_blank", "width=820,height=900");
     if (!w) { G.toast("Autorisez les fenêtres pop-up pour imprimer.", true); return; }

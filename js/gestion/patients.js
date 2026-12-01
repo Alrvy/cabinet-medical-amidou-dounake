@@ -214,21 +214,84 @@
     ouvrirFiche(patient.id);
   }
 
+  // Symbole médical (coupe d'Hygie) dessiné en SVG
+  var SYMBOLE = '<svg viewBox="0 0 120 150" width="62" height="78" fill="currentColor"><path d="M74 8 C62 2 44 6 42 18 C40 30 56 34 66 38 C80 44 82 56 70 62 L64 58 C72 54 70 48 60 44 C46 38 30 32 32 18 C34 2 58 -4 76 4 Z"/> <circle cx="75" cy="9" r="6"/> <path d="M80 7 L92 4 L84 11 Z"/> <path d="M4 60 C30 66 90 66 116 60 C112 72 96 80 60 82 C24 80 8 72 4 60 Z"/> <rect x="56" y="80" width="8" height="52"/> <path d="M60 84 C76 88 76 98 60 100 C44 102 44 112 60 114 C74 116 74 124 62 126 L60 122 C68 120 66 118 58 118 C38 116 38 98 58 96 C66 95 66 92 58 90 Z"/> <path d="M36 140 C40 132 80 132 84 140 Z"/> <rect x="32" y="140" width="56" height="5" rx="2"/></svg>';
+
+  // Constantes à reporter sur l'ordonnance : celles de la consultation, sinon les plus récentes du même jour
+  function constantesPour(o) {
+    var list = patient._constantes || [];
+    var c = o.consultation_id && list.find(function (k) { return k.consultation_id === o.consultation_id; });
+    if (c) return c;
+    var jour = String(o.date).slice(0, 10);
+    return list.find(function (k) { return String(k.pris_le).slice(0, 10) === jour; }) || {};
+  }
+  function dernierPoids() {
+    var k = (patient._constantes || []).find(function (x) { return x.poids; });
+    return k ? k.poids : null;
+  }
+
+  // Ordonnance au modèle du carnet du cabinet (format A5)
   function imprimerOrdonnance(o) {
-    var p = patient;
-    var poids = (p._constantes || []).find(function (k) { return k.poids; });
-    var corps = '<h2>ORDONNANCE</h2>' +
-      '<div class="meta"><div><strong>' + esc(p.prenom + " " + p.nom) + '</strong><br>' +
-        [p.sexe === "F" ? "Femme" : p.sexe === "M" ? "Homme" : "", p.date_naissance ? G.ageTexte(p.date_naissance) : "", poids ? poids.poids + " kg" : ""]
-          .filter(Boolean).join(" · ") + '<br><span style="color:#666">Dossier ' + G.numDossier(p.numero) + '</span></div>' +
-        '<div style="text-align:right">Bamako, le ' + G.fmtDate(o.date) + '<br>N° ' + o.numero + '</div></div>' +
-      '<ol>' + o.lignes.map(function (l) {
+    var p = patient, cfg = G.cfg, k = constantesPour(o);
+    var poids = k.poids || dernierPoids();
+    var d = new Date(o.date);
+    var champ = function (label, val, cls) {
+      return '<div class="ch ' + (cls || "") + '"><span>' + label + ' :</span><b>' + (val ? esc(val) : "&nbsp;") + '</b></div>';
+    };
+    var fond = cfg.fondOrdonnance || "#f5cde0";
+    var css = '' +
+      '@page{size:A5;margin:0}' +
+      '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'html,body{margin:0}body{color:#24408e;font-family:Arial,Helvetica,sans-serif;font-size:12px}' +
+      '.page{width:148mm;height:210mm;margin:0 auto;padding:9mm 10mm;display:flex;flex-direction:column;background:' + fond + ';overflow:hidden}' +
+      '.tete{display:flex;align-items:center;gap:8px}' +
+      '.tete svg{flex:none;color:#24408e}' +
+      '.tete .txt{flex:1;text-align:center}' +
+      '.cadre{border:1.5px solid #24408e;border-radius:14px;padding:3px 8px;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:16.5px;letter-spacing:.2px;white-space:nowrap}' +
+      '.adr{font-weight:700;font-size:10.5px;margin-top:5px}.tel{font-weight:700;font-size:10.5px}' +
+      '.champs{display:grid;grid-template-columns:2.3fr 1fr 1.2fr;gap:5px 10px;margin-top:10px}' +
+      '.champs2{grid-template-columns:2.3fr 1fr .8fr .8fr}' +
+      '.ch{display:flex;gap:4px;align-items:baseline;white-space:nowrap}' +
+      '.ch span{font-size:11.5px}.ch b{flex:1;border-bottom:1px dotted #24408e;color:#111;font-weight:600;font-size:12.5px;padding-left:3px;overflow:hidden}' +
+      '.trait{border:0;border-top:2px solid #24408e;margin:8px 0 2px}.trait2{border:0;border-top:1px solid #24408e;margin:0 0 6px}' +
+      'h1{font-family:"Brush Script MT","Lucida Handwriting","Segoe Script",cursive;font-style:italic;font-weight:700;font-size:26px;text-align:center;margin:2px 0 12px}' +
+      'h1 span{border-bottom:2px solid #24408e;padding:0 6px}' +
+      '.corps{flex:1;color:#111;font-size:13px}' +
+      '.corps ol{padding-left:20px;margin:0}.corps li{margin-bottom:11px}.corps li strong{font-size:13.5px}' +
+      '.pos{color:#333}.note{margin-top:10px;font-style:italic}' +
+      '.bas{display:flex;flex-direction:column;align-items:flex-end;margin-top:10px;gap:4px}' +
+      '.cachet{width:40mm;height:30mm;margin-right:14mm;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#9fb1db;font-size:9px}' +
+      '@media screen{.cachet{border:1px dashed #8c9fd0}}@media print{.cachet{color:transparent}}' +
+      '.date{font-weight:700;font-size:12px;text-align:right}.date b{color:#111;font-weight:600}.med{font-size:10.5px;color:#111;margin-top:4px}' +
+      '.voeux{margin-top:8px;border:1.5px solid #24408e;border-radius:14px;text-align:center;padding:4px;font-family:"Brush Script MT","Lucida Handwriting","Segoe Script",cursive;font-style:italic;font-size:17px}' +
+      '.num{font-size:9px;color:#7a8bb8;text-align:right;margin-top:3px}' +
+      '@media screen{body{background:#eef0f6;padding-bottom:20px}.page{box-shadow:0 4px 20px rgba(0,0,0,.15)}}';
+
+    var corps = '<div class="page">' +
+      '<div class="tete">' + SYMBOLE + '<div class="txt">' +
+        '<span class="cadre">CABINET MEDICAL « AMIDOU DOUNAKE »</span>' +
+        '<div class="adr">' + esc(cfg.adresseOrdonnance || "Banconi Zèkènèkorobougou Face à la Pharmacie Djiguiya au Razel") + '</div>' +
+        '<div class="tel">Tél : ' + esc(cfg.telephones || "") + ' Bamako - Mali</div>' +
+      '</div></div>' +
+      '<div class="champs">' + champ("Prénom", p.prenom) + champ("Age", p.date_naissance ? G.ageTexte(p.date_naissance) : "") +
+        champ("Poids", poids ? poids + " kg" : "") + '</div>' +
+      '<div class="champs champs2">' + champ("Nom", p.nom) + champ("Sexe", p.sexe || "") +
+        champ("TA", k.tension_sys && k.tension_dia ? k.tension_sys + "/" + k.tension_dia : "") +
+        champ("T°", k.temperature ? k.temperature + "°" : "") + '</div>' +
+      '<hr class="trait"><hr class="trait2">' +
+      '<h1><span>Ordonnance Médicale</span></h1>' +
+      '<div class="corps"><ol>' + o.lignes.map(function (l) {
         return '<li><strong>' + esc(l.medicament) + '</strong>' + (l.quantite ? ' — ' + esc(l.quantite) : "") +
           (l.posologie || l.duree ? '<br><span class="pos">' + esc([l.posologie, l.duree ? "pendant " + l.duree : ""].filter(Boolean).join(", ")) + '</span>' : "") + '</li>';
       }).join("") + '</ol>' +
-      (o.notes ? '<p><em>' + G.nl2br(o.notes) + '</em></p>' : "") +
-      '<div class="sign"><span>' + esc(o.medecin_nom || "Le médecin") + '</span></div>';
-    G.imprimer("Ordonnance " + o.numero + " — " + p.prenom + " " + p.nom, corps, "A5");
+        (o.notes ? '<p class="note">' + G.nl2br(o.notes) + '</p>' : "") + '</div>' +
+      '<div class="bas"><div class="cachet">Cachet et signature</div>' +
+        '<div class="date">Bamako le, <b>' + String(d.getDate()).padStart(2, "0") + ' / ' + String(d.getMonth() + 1).padStart(2, "0") + ' / ' + d.getFullYear() + '</b>' +
+        (o.medecin_nom ? '<div class="med">' + esc(o.medecin_nom) + '</div>' : "") + '</div></div>' +
+      '<div class="voeux">' + esc(cfg.voeuxOrdonnance || "Avec nos Vœux de Meilleure Santé") + '</div>' +
+      '<div class="num">Ordonnance N° ' + o.numero + ' · Dossier ' + G.numDossier(p.numero) + '</div>' +
+    '</div>';
+    G.imprimerPage("Ordonnance " + o.numero + " — " + p.prenom + " " + p.nom, css, corps);
   }
 
   // ---------------- Liste ----------------
