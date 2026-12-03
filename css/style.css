@@ -220,3 +220,35 @@ dialog h2 { color: var(--primary-dark); }
 .statut-select { font: inherit; padding: 0.3rem 0.5rem; border-radius: 8px; border: 1px solid var(--border); }
 .stock-table td.motif { white-space: normal; min-width: 200px; }
 .hidden { display: none !important; }
+
+:root {
+  --canvas: #f1f5f9;
+  --gutter: clamp(.75rem, 2.5vw, 2rem);
+  --radius-control: 8px;
+  --focus: #0f766e;
+  --font-interface: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+body { font-family: var(--font-interface); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.stock-header :focus-visible { outline-color: #99f6e4; }
+body:not(.stock-page) .header { background: var(--bg); backdrop-filter: none; }
+body:not(.stock-page) .hero { background: var(--bg-alt); }
+body:not(.stock-page) .info-line svg { flex: none; margin-top: .2rem; color: var(--primary); }
+body:not(.stock-page) .logo img { object-fit: contain; }
+body:not(.stock-page) .hero__card, body:not(.stock-page) .card { border: 1px solid var(--border); }
+body:not(.stock-page) .card:hover { transform: none; }
+body:not(.stock-page) .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.btn:disabled { cursor: wait; opacity: .75; }
+#rdv-form input, #rdv-form select, #rdv-form textarea { font-size: 16px; min-width: 0; }
+#rdv-whatsapp { text-align: center; }
+@media (max-width: 860px) {
+  .nav-toggle { min-height: 44px; min-width: 44px; }
+  .nav:not(.nav--open) { visibility: hidden; }
+  .nav--open { max-height: calc(100dvh - 68px); overflow-y: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .nav, .btn, .toast { transition: none; }
+}
+
+body:not(.stock-page) .btn--whatsapp { background: var(--primary-dark); border-color: var(--primary-dark); }

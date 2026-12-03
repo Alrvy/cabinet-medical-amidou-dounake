@@ -11,7 +11,7 @@
     el = root;
     el.innerHTML = '' +
       '<div class="toolbar">' +
-        '<select id="rdv-filter">' +
+        '<select id="rdv-filter" aria-label="Filtrer les rendez-vous">' +
           '<option value="jour">Aujourd\'hui</option>' +
           '<option value="a_venir" selected>À venir</option>' +
           '<option value="en_attente">En attente</option>' +
@@ -31,7 +31,7 @@
         '<div class="form__row"><label>Date *<input name="date_souhaitee" type="date" required></label>' +
           '<label>Moment<select name="moment"><option>Matin</option><option>Après-midi</option><option>Soir</option></select></label></div>' +
         '<label>Motif<textarea name="motif" rows="2"></textarea></label>' +
-        '<p class="form__error" id="rdv-form-err"></p>' +
+        '<p class="form__error" role="alert" id="rdv-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>';
 

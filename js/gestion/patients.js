@@ -28,7 +28,7 @@
       // ----- Liste -----
       '<div id="pat-liste">' +
         '<div class="toolbar">' +
-          '<input type="search" id="pat-search" placeholder="Rechercher : nom, prénom, téléphone ou n° de dossier…">' +
+          '<input type="search" id="pat-search" aria-label="Rechercher un patient" placeholder="Rechercher : nom, prénom, téléphone ou n° de dossier…">' +
           '<button class="btn btn--small" id="pat-add">+ Nouveau patient</button>' +
         '</div>' +
         '<div class="table-wrap"><table class="stock-table">' +
@@ -55,7 +55,7 @@
         '</div>' +
         '<label>Adresse / quartier<input name="adresse" placeholder="Ex : Banconi Zekenekorobougou"></label>' +
         '<label>Personne à prévenir<input name="contact_urgence" placeholder="Nom et téléphone"></label>' +
-        '<p class="form__error" id="pat-form-err"></p>' +
+        '<p class="form__error" role="alert" id="pat-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>' +
       // ----- Dialogue infos médicales -----
@@ -67,14 +67,14 @@
         '<label>Allergies<textarea name="allergies" rows="2" placeholder="Ex : pénicilline"></textarea></label>' +
         '<label>Antécédents<textarea name="antecedents" rows="3" placeholder="Ex : HTA, diabète, chirurgie…"></textarea></label>' +
         '<label>Traitements en cours<textarea name="traitements_en_cours" rows="2"></textarea></label>' +
-        '<p class="form__error" id="med-form-err"></p>' +
+        '<p class="form__error" role="alert" id="med-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>' +
       // ----- Dialogue constantes -----
       '<dialog id="dlg-const"><form class="form" id="form-const" method="dialog">' +
         '<h2>Prise de constantes</h2>' + constantesHtml("") +
         '<label>Note<input name="note"></label>' +
-        '<p class="form__error" id="const-form-err"></p>' +
+        '<p class="form__error" role="alert" id="const-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>' +
       // ----- Dialogue consultation -----
@@ -86,7 +86,7 @@
         '<label>Diagnostic<textarea name="diagnostic" rows="2"></textarea></label>' +
         '<label>Traitement / prescription<textarea name="traitement" rows="3"></textarea></label>' +
         '<label>Notes<textarea name="notes" rows="2"></textarea></label>' +
-        '<p class="form__error" id="consult-form-err"></p>' +
+        '<p class="form__error" role="alert" id="consult-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>' +
       // ----- Dialogue ordonnance -----
@@ -98,7 +98,7 @@
         '<button type="button" class="btn btn--small btn--ghost" id="ordo-add-ligne">+ Ajouter un médicament</button>' +
         '<label>Conseils / remarques<textarea name="notes" rows="2"></textarea></label>' +
         '<p class="small-muted">Cochez « Délivré » pour les médicaments donnés par le cabinet : ils seront sortis du stock.</p>' +
-        '<p class="form__error" id="ordo-form-err"></p>' +
+        '<p class="form__error" role="alert" id="ordo-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button>' +
           '<button class="btn btn--ghost" value="save">Enregistrer</button><button class="btn" value="print">Enregistrer et imprimer</button></div>' +
       '</form></dialog>';
@@ -215,7 +215,6 @@
   }
 
   // Symbole médical (coupe d'Hygie) dessiné en SVG
-  var SYMBOLE = '<svg viewBox="0 0 120 150" width="62" height="78" fill="currentColor"><path d="M74 8 C62 2 44 6 42 18 C40 30 56 34 66 38 C80 44 82 56 70 62 L64 58 C72 54 70 48 60 44 C46 38 30 32 32 18 C34 2 58 -4 76 4 Z"/> <circle cx="75" cy="9" r="6"/> <path d="M80 7 L92 4 L84 11 Z"/> <path d="M4 60 C30 66 90 66 116 60 C112 72 96 80 60 82 C24 80 8 72 4 60 Z"/> <rect x="56" y="80" width="8" height="52"/> <path d="M60 84 C76 88 76 98 60 100 C44 102 44 112 60 114 C74 116 74 124 62 126 L60 122 C68 120 66 118 58 118 C38 116 38 98 58 96 C66 95 66 92 58 90 Z"/> <path d="M36 140 C40 132 80 132 84 140 Z"/> <rect x="32" y="140" width="56" height="5" rx="2"/></svg>';
 
   // Constantes à reporter sur l'ordonnance : celles de la consultation, sinon les plus récentes du même jour
   function constantesPour(o) {
@@ -243,23 +242,23 @@
       '@page{size:A5;margin:0}' +
       '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'html,body{margin:0}body{color:#24408e;font-family:Arial,Helvetica,sans-serif;font-size:12px}' +
-      '.page{width:148mm;height:210mm;margin:0 auto;padding:9mm 10mm;display:flex;flex-direction:column;background:' + fond + ';overflow:hidden}' +
+      '.page{width:148mm;min-height:210mm;margin:0 auto;padding:9mm 10mm;display:flex;flex-direction:column;background:' + fond + '}' +
       '.tete{display:flex;align-items:center;gap:8px}' +
-      '.tete svg{flex:none;color:#24408e}' +
+      '.tete img{flex:none}' +
       '.tete .txt{flex:1;text-align:center}' +
       '.cadre{border:1.5px solid #24408e;border-radius:14px;padding:3px 8px;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:16.5px;letter-spacing:.2px;white-space:nowrap}' +
       '.adr{font-weight:700;font-size:10.5px;margin-top:5px}.tel{font-weight:700;font-size:10.5px}' +
       '.champs{display:grid;grid-template-columns:2.3fr 1fr 1.2fr;gap:5px 10px;margin-top:10px}' +
       '.champs2{grid-template-columns:2.3fr 1fr .8fr .8fr}' +
       '.ch{display:flex;gap:4px;align-items:baseline;white-space:nowrap}' +
-      '.ch span{font-size:11.5px}.ch b{flex:1;border-bottom:1px dotted #24408e;color:#111;font-weight:600;font-size:12.5px;padding-left:3px;overflow:hidden}' +
+      '.ch span{font-size:11.5px}.ch b{flex:1;border-bottom:1px dotted #24408e;color:#111;font-weight:600;font-size:12.5px;padding-left:3px;white-space:normal;overflow-wrap:anywhere;min-width:0}' +
       '.trait{border:0;border-top:2px solid #24408e;margin:8px 0 2px}.trait2{border:0;border-top:1px solid #24408e;margin:0 0 6px}' +
       'h1{font-family:"Brush Script MT","Lucida Handwriting","Segoe Script",cursive;font-style:italic;font-weight:700;font-size:26px;text-align:center;margin:2px 0 12px}' +
       'h1 span{border-bottom:2px solid #24408e;padding:0 6px}' +
-      '.corps{flex:1;color:#111;font-size:13px}' +
-      '.corps ol{padding-left:20px;margin:0}.corps li{margin-bottom:11px}.corps li strong{font-size:13.5px}' +
+      '.corps{overflow-wrap:anywhere;flex:1;color:#111;font-size:13px}' +
+      '.corps ol{padding-left:20px;margin:0}.corps li{break-inside:avoid;margin-bottom:11px}.corps li strong{font-size:13.5px}' +
       '.pos{color:#333}.note{margin-top:10px;font-style:italic}' +
-      '.bas{display:flex;flex-direction:column;align-items:flex-end;margin-top:10px;gap:4px}' +
+      '.bas{break-inside:avoid;display:flex;flex-direction:column;align-items:flex-end;margin-top:10px;gap:4px}' +
       '.cachet{width:40mm;height:30mm;margin-right:14mm;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#9fb1db;font-size:9px}' +
       '@media screen{.cachet{border:1px dashed #8c9fd0}}@media print{.cachet{color:transparent}}' +
       '.date{font-weight:700;font-size:12px;text-align:right}.date b{color:#111;font-weight:600}.med{font-size:10.5px;color:#111;margin-top:4px}' +
@@ -268,7 +267,7 @@
       '@media screen{body{background:#eef0f6;padding-bottom:20px}.page{box-shadow:0 4px 20px rgba(0,0,0,.15)}}';
 
     var corps = '<div class="page">' +
-      '<div class="tete">' + SYMBOLE + '<div class="txt">' +
+      '<div class="tete">' + G.logoImpression("logo-ordonnance", 62, 78) + '<div class="txt">' +
         '<span class="cadre">CABINET MEDICAL « AMIDOU DOUNAKE »</span>' +
         '<div class="adr">' + esc(cfg.adresseOrdonnance || "Banconi Zèkènèkorobougou Face à la Pharmacie Djiguiya au Razel") + '</div>' +
         '<div class="tel">Tél : ' + esc(cfg.telephones || "") + ' Bamako - Mali</div>' +
@@ -286,7 +285,7 @@
       }).join("") + '</ol>' +
         (o.notes ? '<p class="note">' + G.nl2br(o.notes) + '</p>' : "") + '</div>' +
       '<div class="bas"><div class="cachet">Cachet et signature</div>' +
-        '<div class="date">Bamako le, <b>' + String(d.getDate()).padStart(2, "0") + ' / ' + String(d.getMonth() + 1).padStart(2, "0") + ' / ' + d.getFullYear() + '</b>' +
+        '<div class="date">Bamako le, <b>' + String(d.getUTCDate()).padStart(2, "0") + ' / ' + String(d.getUTCMonth() + 1).padStart(2, "0") + ' / ' + d.getUTCFullYear() + '</b>' +
         (o.medecin_nom ? '<div class="med">' + esc(o.medecin_nom) + '</div>' : "") + '</div></div>' +
       '<div class="voeux">' + esc(cfg.voeuxOrdonnance || "Avec nos Vœux de Meilleure Santé") + '</div>' +
       '<div class="num">Ordonnance N° ' + o.numero + ' · Dossier ' + G.numDossier(p.numero) + '</div>' +
@@ -315,8 +314,8 @@
     $("#pat-body", el).innerHTML = r.data.map(function (p) {
       return '<tr data-id="' + p.id + '" class="clickable">' +
         '<td class="mono">' + G.numDossier(p.numero) + '</td>' +
-        '<td><strong>' + esc(p.prenom) + ' ' + esc(p.nom) + '</strong></td>' +
-        '<td>' + (p.sexe || "—") + (p.date_naissance ? " · " + G.ageTexte(p.date_naissance) : "") + '</td>' +
+        '<td><button type="button" class="fiche-link">' + esc(p.prenom) + ' ' + esc(p.nom) + '</button></td>' +
+        '<td>' + esc(p.sexe || "—") + (p.date_naissance ? " · " + G.ageTexte(p.date_naissance) : "") + '</td>' +
         '<td>' + esc(p.telephone || "—") + '</td>' +
         '<td>' + G.fmtDate(p.cree_le) + '</td></tr>';
     }).join("");

@@ -9,9 +9,9 @@
     el = root;
     el.innerHTML = '' +
       '<div class="toolbar">' +
-        '<select id="cs-periode"><option value="jour">Aujourd\'hui</option><option value="hier">Hier</option>' +
+        '<select id="cs-periode" aria-label="Période des encaissements"><option value="jour">Aujourd\'hui</option><option value="hier">Hier</option>' +
           '<option value="mois">Ce mois-ci</option><option value="mois_prec">Mois précédent</option><option value="date">Choisir une date…</option></select>' +
-        '<input type="date" id="cs-date" class="hidden">' +
+        '<input type="date" id="cs-date" aria-label="Date des encaissements" class="hidden">' +
         '<button class="btn btn--small btn--ghost" id="cs-refresh">Actualiser</button>' +
         '<button class="btn btn--small" id="cs-add">+ Nouvel encaissement</button>' +
       '</div>' +
@@ -39,7 +39,7 @@
           '<label>Mode de paiement<select name="mode">' + Object.keys(MODES).map(function (m) { return '<option value="' + m + '">' + MODES[m] + '</option>'; }).join("") + '</select></label>' +
           '<label>Référence (transaction mobile)<input name="reference" placeholder="Facultatif"></label>' +
         '</div>' +
-        '<p class="form__error" id="pay-err"></p>' +
+        '<p class="form__error" role="alert" id="pay-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button>' +
           '<button class="btn btn--ghost" value="save">Encaisser</button><button class="btn" value="print">Encaisser et imprimer le reçu</button></div>' +
       '</form></dialog>' +
@@ -49,7 +49,7 @@
         '<h2>Annuler le reçu</h2><p class="small-muted" id="annul-info"></p>' +
         '<label>Motif de l\'annulation *<input name="motif" required placeholder="Ex : erreur de montant, remboursement"></label>' +
         '<p class="small-muted">Le reçu reste visible, marqué « annulé », et n\'est plus compté dans les totaux.</p>' +
-        '<p class="form__error" id="annul-err"></p>' +
+        '<p class="form__error" role="alert" id="annul-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Retour</button><button class="btn btn--danger">Annuler le reçu</button></div>' +
       '</form></dialog>' +
 
@@ -59,7 +59,7 @@
         '<label>Nom de l\'acte *<input name="nom" required></label>' +
         '<label>Prix (FCFA) *<input name="prix" type="number" min="0" step="25" required></label>' +
         '<label class="check"><input type="checkbox" name="actif"> Proposé à l\'encaissement</label>' +
-        '<p class="form__error" id="tarif-err"></p>' +
+        '<p class="form__error" role="alert" id="tarif-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>';
 
@@ -132,12 +132,12 @@
   // ---------------- Période ----------------
   function bornes() {
     var v = $("#cs-periode", el).value, d = new Date(), deb, fin;
-    var jour = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
+    var jour = function (x) { return new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate())); };
     if (v === "jour") { deb = jour(d); fin = new Date(deb.getTime() + 86400000); }
     if (v === "hier") { fin = jour(d); deb = new Date(fin.getTime() - 86400000); }
-    if (v === "mois") { deb = new Date(d.getFullYear(), d.getMonth(), 1); fin = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
-    if (v === "mois_prec") { deb = new Date(d.getFullYear(), d.getMonth() - 1, 1); fin = new Date(d.getFullYear(), d.getMonth(), 1); }
-    if (v === "date") { deb = new Date(($("#cs-date", el).value || G.today()) + "T00:00:00"); fin = new Date(deb.getTime() + 86400000); }
+    if (v === "mois") { deb = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); fin = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)); }
+    if (v === "mois_prec") { deb = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)); fin = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
+    if (v === "date") { deb = new Date(($("#cs-date", el).value || G.today()) + "T00:00:00Z"); fin = new Date(deb.getTime() + 86400000); }
     return { deb: deb.toISOString(), fin: fin.toISOString() };
   }
 

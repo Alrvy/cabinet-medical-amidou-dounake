@@ -34,9 +34,9 @@
         '<div class="kpi kpi--danger"><strong id="k-exp">0</strong><span>périmés / &lt; 30 jours</span></div>' +
       '</div>' +
       '<div class="toolbar">' +
-        '<input type="search" id="st-search" placeholder="Rechercher un article, un fournisseur…">' +
-        '<select id="st-cat"><option value="">Toutes catégories</option></select>' +
-        '<select id="st-state"><option value="">Tous états</option><option value="low">Stock faible</option><option value="out">Rupture</option><option value="exp">Périmé / bientôt</option></select>' +
+        '<input type="search" id="st-search" aria-label="Rechercher un article" placeholder="Rechercher un article, un fournisseur…">' +
+        '<select id="st-cat" aria-label="Filtrer par catégorie"><option value="">Toutes catégories</option></select>' +
+        '<select id="st-state" aria-label="Filtrer par état"><option value="">Tous états</option><option value="low">Stock faible</option><option value="out">Rupture</option><option value="exp">Périmé / bientôt</option></select>' +
         '<button class="btn btn--small" id="st-add">+ Ajouter un article</button>' +
       '</div>' +
       '<div class="table-wrap"><table class="stock-table"><thead><tr>' +
@@ -60,7 +60,7 @@
           '<label>Prix unitaire (FCFA)<input name="prix" type="number" min="0" step="1"></label></div>' +
         '<label>Fournisseur<input name="fournisseur"></label>' +
         '<p class="small-muted hidden" id="qte-hint">Pour changer la quantité, utilisez le bouton ± (entrée / sortie).</p>' +
-        '<p class="form__error" id="item-error"></p>' +
+        '<p class="form__error" role="alert" id="item-error"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>' +
       // Mouvement
@@ -69,7 +69,7 @@
         '<div class="form__row"><label>Type<select name="type"><option value="in">Entrée (réception)</option><option value="out">Sortie (utilisation)</option></select></label>' +
           '<label>Quantité *<input name="qte" type="number" min="1" step="1" value="1" required></label></div>' +
         '<label>Note<input name="note" placeholder="Ex : livraison, patient, perte…"></label>' +
-        '<p class="form__error" id="move-error"></p>' +
+        '<p class="form__error" role="alert" id="move-error"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Valider</button></div>' +
       '</form></dialog>' +
       // Historique

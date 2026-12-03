@@ -13,11 +13,7 @@ window.CABINET = {
   // Numéro WhatsApp qui reçoit les demandes de rendez-vous (format international, sans + ni espaces)
   whatsapp: "22366886033",
 
-  // Horaires utilisés pour l'indicateur "Ouvert / Fermé" (0 = dimanche … 6 = samedi), heures en 24h
-  horaires: {
-    0: null,
-    1: [8, 20], 2: [8, 20], 3: [8, 20], 4: [8, 20], 5: [8, 20], 6: [8, 20]
-  },
+  horaires: "Ouvert 24 h/24, 7 j/7",
 
   // Base de données Supabase — Supabase → Project Settings → API
   // La clé "anon / publishable" est faite pour être publique : la sécurité vient des règles RLS (supabase/schema.sql).
