@@ -29,7 +29,8 @@
   G.fmtDateTime = function (iso) {
     if (!iso) return "—";
     var d = new Date(iso);
-    return d.toLocaleDateString("fr-FR") + " " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleDateString("fr-FR", { timeZone: "Africa/Bamako" }) + " " +
+      d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Bamako" });
   };
   G.age = function (iso) {
     if (!iso) return null;
@@ -101,6 +102,31 @@
 
   G.fcfa = function (n) { return Number(n || 0).toLocaleString("fr-FR").replace(/ | /g, " ") + " FCFA"; };
 
+  G.logoImpression = function (nom, largeur, hauteur) {
+    var url = new URL("img/" + nom + ".svg", document.baseURI).href;
+    return '<img alt="" src="' + G.esc(url) + '" width="' + largeur + '" height="' + hauteur + '">';
+  };
+
+  async function lancerImpression(w) {
+    var images = Array.from(w.document.images);
+    var chargements = images.map(function (image) {
+      return new Promise(function (valider) {
+        if (image.complete) { valider(image.naturalWidth > 0); return; }
+        image.addEventListener("load", function () { valider(true); }, { once: true });
+        image.addEventListener("error", function () { valider(false); }, { once: true });
+      });
+    });
+    w.document.close();
+    w.focus();
+    var resultats = await Promise.all(chargements);
+    if (w.closed) return;
+    if (resultats.includes(false)) {
+      G.toast("Le logo n’a pas pu être chargé. Rouvrez le document avant d’imprimer.", true);
+      return;
+    }
+    w.print();
+  }
+
   // Impression d'un document (ordonnance, reçu) dans une fenêtre dédiée, à l'en-tête du cabinet
   // Page d'impression entièrement personnalisée (ex. ordonnance au modèle du carnet du cabinet)
   G.imprimerPage = function (titre, css, corps) {
@@ -109,10 +135,8 @@
     w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>' + G.esc(titre) + '</title><style>' + css +
       '@media screen{.noprint{text-align:center;margin:10px 0 16px}.noprint button{font-size:15px;padding:8px 18px;cursor:pointer}}' +
       '@media print{.noprint{display:none}}</style></head><body>' +
-      '<div class="noprint"><button onclick="window.print()">🖨️ Imprimer</button></div>' + corps + '</body></html>');
-    w.document.close();
-    w.focus();
-    setTimeout(function () { try { w.print(); } catch (e) { /* bouton Imprimer disponible */ } }, 500);
+      '<div class="noprint"><button onclick="window.print()">Imprimer</button></div>' + corps + '</body></html>');
+    lancerImpression(w);
   };
 
   G.imprimer = function (titre, corps, format) {
@@ -124,7 +148,7 @@
       'body{font-family:system-ui,Segoe UI,Arial,sans-serif;color:#111;font-size:13px;margin:0}' +
       '.ent{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0f766e;padding-bottom:8px;margin-bottom:14px}' +
       '.ent h1{margin:0;font-size:18px;color:#0f766e}.ent p{margin:2px 0;font-size:11px;color:#444}' +
-      '.croix{width:38px;height:38px;border-radius:8px;background:#0f766e;color:#fff;font-size:30px;line-height:38px;text-align:center;font-weight:700}' +
+      '.ent img{flex:none;margin-left:12px}' +
       'h2{text-align:center;letter-spacing:.15em;font-size:16px;margin:10px 0 14px}' +
       '.meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}.meta div{line-height:1.5}' +
       'table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #ddd;vertical-align:top}' +
@@ -136,22 +160,81 @@
       '@media screen{body{padding:20px;max-width:560px;margin:auto}.noprint{text-align:center;margin-bottom:16px}.noprint button{font-size:15px;padding:8px 18px;cursor:pointer}}' +
       '@media print{.noprint{display:none}}' +
       '</style></head><body>' +
-      '<div class="noprint"><button onclick="window.print()">🖨️ Imprimer</button></div>' +
-      '<div class="ent"><div><h1>' + G.esc(c.nom) + '</h1><p>' + G.esc(c.adresse || "") + '</p><p>Tél : ' + G.esc(c.telephones || "") + '</p></div><div class="croix">+</div></div>' +
+      '<div class="noprint"><button onclick="window.print()">Imprimer</button></div>' +
+      '<div class="ent"><div><h1>' + G.esc(c.nom) + '</h1><p>' + G.esc(c.adresse || "") + '</p><p>Tél : ' + G.esc(c.telephones || "") + '</p></div>' + G.logoImpression("logo", 35, 44) + '</div>' +
       corps + '</body></html>');
-    w.document.close();
-    w.focus();
-    setTimeout(function () { try { w.print(); } catch (e) { /* l'utilisateur imprimera avec le bouton */ } }, 400);
+    lancerImpression(w);
   };
 
   G.module = function (m) { G.modules.push(m); };
 
-  var actif = null;
+  var menu = G.$("#module-menu");
+  var navigation = G.$("#tabs");
+  function afficherMenu(ouvert) {
+    navigation.classList.toggle("is-open", ouvert);
+    menu.setAttribute("aria-expanded", String(ouvert));
+  }
+  menu.addEventListener("click", function () {
+    var ouvert = !navigation.classList.contains("is-open");
+    afficherMenu(ouvert);
+    if (ouvert) navigation.querySelector('[aria-current="page"]')?.focus();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && navigation.classList.contains("is-open") && !document.querySelector("dialog[open]")) {
+      afficherMenu(false);
+      menu.focus();
+    }
+  });
+
+  // Les tableaux conservent leurs cellules et leurs contrôles dans la présentation mobile.
+  function etiqueter(table) {
+    var entetes = table.tHead && table.tHead.rows[0];
+    if (!entetes) return;
+    table.setAttribute("role", "table");
+    table.tHead.setAttribute("role", "rowgroup");
+    entetes.setAttribute("role", "row");
+    Array.from(entetes.cells).forEach(function (cellule) {
+      cellule.setAttribute("role", "columnheader");
+    });
+    Array.from(table.tBodies).forEach(function (corps) {
+      corps.setAttribute("role", "rowgroup");
+      Array.from(corps.rows).forEach(function (ligne) {
+        ligne.setAttribute("role", "row");
+        Array.from(ligne.cells).forEach(function (cellule, index) {
+          cellule.setAttribute("role", "cell");
+          if (cellule.colSpan !== 1 || cellule.hasAttribute("data-colonne")) return;
+          var entete = entetes.cells[index];
+          if (entete) cellule.dataset.colonne = entete.textContent.trim();
+        });
+      });
+    });
+  }
+
+  var vues = G.$("#views");
+  new MutationObserver(function (mutations) {
+    var tables = new Set();
+    mutations.forEach(function (mutation) {
+      var parent = mutation.target.closest("table");
+      if (parent) tables.add(parent);
+      mutation.addedNodes.forEach(function (element) {
+        if (element.nodeType !== 1) return;
+        if (element.matches("table")) tables.add(element);
+        element.querySelectorAll("table").forEach(function (table) { tables.add(table); });
+      });
+    });
+    tables.forEach(etiqueter);
+  }).observe(vues, { childList: true, subtree: true });
   G.ouvrir = function (id, arg) {
     var m = G.modules.find(function (x) { return x.id === id; });
-    if (!m) return;
-    actif = id;
-    G.$$(".tab", G.$("#tabs")).forEach(function (t) { t.classList.toggle("is-active", t.dataset.tab === id); });
+    if (!m || !m.el || m.roles.indexOf(G.moi.role) === -1) return;
+    G.$("#module-title").textContent = m.label;
+    menu.querySelector("span").textContent = m.label;
+    G.$$(".tab", navigation).forEach(function (t) {
+      var actif = t.dataset.tab === id;
+      t.classList.toggle("is-active", actif);
+      if (actif) t.setAttribute("aria-current", "page");
+      else t.removeAttribute("aria-current");
+    });
     // "view-off" (et non display:none) : les dialogues d'un onglet masqué restent utilisables depuis les autres
     G.modules.forEach(function (x) { if (x.el) x.el.classList.toggle("view-off", x.id !== id); });
     G.status("");
@@ -165,15 +248,26 @@
     var visibles = G.modules.filter(function (m) { return m.roles.indexOf(G.moi.role) > -1; });
     visibles.forEach(function (m) {
       var b = document.createElement("button");
-      b.className = "tab"; b.dataset.tab = m.id; b.setAttribute("role", "tab");
+      b.className = "tab"; b.dataset.tab = m.id; b.setAttribute("aria-controls", "view-" + m.id);
       b.innerHTML = G.esc(m.label) + ' <span class="tab__count" id="count-' + m.id + '"></span>';
-      b.addEventListener("click", function () { G.ouvrir(m.id); });
+      b.addEventListener("click", function () {
+        G.ouvrir(m.id);
+        afficherMenu(false);
+        G.$("#module-title").focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
       tabs.appendChild(b);
       var sec = document.createElement("section");
       sec.id = "view-" + m.id; sec.className = "view-off";
       views.appendChild(sec);
       m.el = sec;
       m.init(sec);
+      G.$$("dialog", sec).forEach(function (dialogue) {
+        var titre = dialogue.querySelector("h2");
+        if (!titre) return;
+        titre.id = dialogue.id + "-titre";
+        dialogue.setAttribute("aria-labelledby", titre.id);
+      });
     });
     var dernier = null;
     try { dernier = localStorage.getItem("gestion_onglet"); } catch (e) { /* ignore */ }

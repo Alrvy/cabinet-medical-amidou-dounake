@@ -1,0 +1,62 @@
+/* Fixture navigateur. Aucun appel à Supabase. */
+(function () {
+  const cfg = window.fixture;
+  let session = !cfg.signedOut;
+  let authChange;
+  const id = "test-001";
+  const today = new Date().toISOString();
+  const patient = { id, numero: 1, prenom: "Camille", nom: "Exemple <test>", telephone: "00 00 00 00", cree_le: today };
+  const profil = { id, nom: "Personnel fictif", email: "test@example.invalid", role: cfg.role, actif: !cfg.disabled };
+  const lignes = [{ medicament: "Produit fictif", posologie: "Texte de démonstration" }];
+  const data = {
+    patients: [patient],
+    profils: [profil],
+    patients_medical: [{ allergies: "Alerte fictive" }],
+    rendez_vous: [{ id, nom: "Camille Exemple", telephone: "00 00 00 00", date_souhaitee: today.slice(0, 10), moment: "Matin", statut: "en_attente" }],
+    articles: [{ id, nom: "Article fictif", categorie: "Consommable", unite: "pièce", quantite: 2, seuil: 4 }],
+    ordonnances: [{ id, numero: 1, date: today, lignes }],
+    paiements: [{ id, numero: 1, date: today, patient_nom: "Camille Exemple", mode: "especes", total: 2500, lignes: [{ libelle: "Acte fictif", prix: 2500, quantite: 1 }] }],
+    journal: [{ date: today, action: "Essai fictif" }]
+  };
+  window.fixtureLongue = () => {
+    lignes.push(...Array.from({ length: 30 }, (_, i) => ({ medicament: "Élément fictif " + (i + 1), posologie: "Description fictive ".repeat(5) })));
+  };
+  window.supabase = { createClient: () => ({
+    auth: {
+      onAuthStateChange: callback => { authChange = callback; },
+      getSession: async () => ({ data: { session: session ? { user: { id } } : null } }),
+      signInWithPassword: async ({ password }) => {
+        if (cfg.offline) throw Error("Failed to fetch");
+        if (password !== "exemple-fictif") return { error: { message: "Invalid login" } };
+        session = true;
+        return { data: { user: { id } } };
+      },
+      signOut: async () => { session = false; authChange("SIGNED_OUT"); return {}; }
+    },
+    from(table) {
+      window.fixtureTables.push(table);
+      let single = false;
+      let write = false;
+      let affichageVide = false;
+      const query = {
+        then(resolve) {
+          const rows = affichageVide ? [] : data[table] || [];
+          if (write) return resolve({ error: { message: "Failed to fetch" } });
+          resolve({ data: single ? rows[0] || null : rows, count: rows.length });
+        }
+      };
+      for (const method of ["select", "eq", "neq", "lte", "gte", "lt", "gt", "in", "order", "limit", "range"]) {
+        query[method] = () => query;
+      }
+      query.or = filtre => { affichageVide = filtre.includes("introuvable"); return query; };
+      for (const method of ["single", "maybeSingle"]) {
+        query[method] = () => { single = true; return query; };
+      }
+      for (const method of ["insert", "update", "delete"]) {
+        query[method] = () => { write = true; return query; };
+      }
+      return query;
+    }
+  }) };
+  window.fixtureExpire = () => authChange("SIGNED_OUT");
+})();

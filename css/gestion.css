@@ -82,3 +82,72 @@ dialog { max-height: 94vh; overflow-y: auto; }
   .fiche-head { grid-template-columns: 1fr; }
   .ordo-ligne { grid-template-columns: 1fr 1fr; }
 }
+
+.gestion-page { --bg-alt: #f0fdfa; background: var(--canvas); }
+.gestion-page .header__inner, #app { width: min(1600px, calc(100% - 2 * var(--gutter))); }
+.gestion-page .header__inner { min-height: 64px; height: auto; gap: .75rem; padding-block: .5rem; }
+.gestion-page .logo img { flex: none; object-fit: contain; }
+.gestion-page .user-box { flex-wrap: wrap; justify-content: flex-end; overflow-wrap: anywhere; }
+.gestion-page .lock { margin: clamp(1.5rem, 8vh, 6rem) auto 2rem; max-width: 420px; }
+.login-logo { margin: 0 auto 1rem; }
+.gestion-page .lock .form { border: 1px solid var(--border); }
+.gestion-page .lock .form__error { color: var(--danger); margin: 0; }
+#app { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--gutter); align-items: start; padding-block: var(--gutter) 3rem; }
+#module-menu { display: none; }
+#module-title { font-size: clamp(1.4rem, 3vw, 2rem); color: var(--primary-dark); }
+#sync-status:empty { display: none; }
+#tabs { display: grid; gap: .25rem; margin: 0; padding: .5rem; position: sticky; top: 80px; background: white; border: 1px solid var(--border); border-radius: var(--radius); }
+#tabs .tab { text-align: left; margin: 0; min-height: 44px; border: 0; border-radius: var(--radius-control); padding: .5rem .7rem; }
+#tabs .tab:hover { background: var(--bg-alt); }
+#tabs .tab.is-active { color: var(--primary-dark); background: var(--primary-light); }
+.gestion-page .table-wrap, .gestion-page .card-box, .gestion-page .kpi { border: 1px solid var(--border); }
+.gestion-page .form__row > *, .gestion-page .ordo-ligne > * { min-width: 0; }
+.gestion-page .card-box, .gestion-page .fiche-head, .gestion-page .stock-table { overflow-wrap: anywhere; }
+.gestion-page dialog { margin: auto; max-height: calc(100dvh - 2rem); overscroll-behavior: contain; }
+.gestion-page .dialog-actions { flex-wrap: wrap; }
+.gestion-page .stock-table td.motif { min-width: 0; }
+.gestion-page .toolbar > * { max-width: 100%; }
+.gestion-page .pay-lignes td { min-width: 0; }
+
+@media (max-width: 900px) {
+  #app { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  #module-menu { display: flex; align-items: center; gap: .6rem; justify-self: start; min-height: 44px; }
+  #tabs { display: none; position: static; }
+  #tabs.is-open { display: grid; }
+}
+
+@media (max-width: 700px) {
+  .gestion-page .header__inner { flex-wrap: wrap; }
+  .gestion-page .user-box { justify-content: flex-start; gap: .4rem; }
+  .gestion-page .form__row, .gestion-page .ordo-ligne { grid-template-columns: minmax(0, 1fr); }
+  .gestion-page .fiche-head .actions { justify-content: flex-start; }
+  .gestion-page .form input, .gestion-page .form select, .gestion-page .form textarea,
+  .gestion-page .toolbar input, .gestion-page .toolbar select { font-size: 16px; min-width: 0; }
+  .gestion-page .btn, .gestion-page .icon-btn, .gestion-page .statut-select,
+  .gestion-page .form input:not([type="checkbox"]), .gestion-page .form select { min-height: 44px; }
+  .gestion-page .card-box { padding: 1rem; }
+  .gestion-page .kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+  .gestion-page dialog.dialog--large { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  .gestion-page dialog .form { padding: 1rem; }
+  .gestion-page .dialog-actions > button { flex: 1 1 auto; }
+  .gestion-page .stock-table, .gestion-page .stock-table tbody, .gestion-page .stock-table tr { display: block; }
+  .gestion-page .stock-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gestion-page .stock-table tbody tr { padding: .6rem; }
+  .gestion-page .stock-table tbody tr + tr { border-top: 1px solid var(--border); }
+  .gestion-page .stock-table td { display: block; padding: .4rem .35rem; border: 0; white-space: normal; width: auto; }
+  .gestion-page .stock-table td[data-colonne]:not([data-colonne=""]) { display: grid; grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr); gap: .5rem; align-items: baseline; }
+  .gestion-page .stock-table td[data-colonne]:not([data-colonne=""])::before { content: attr(data-colonne); font-size: .78rem; font-weight: 600; color: var(--muted); text-align: left; }
+  .gestion-page .stock-table .actions { display: flex; flex-wrap: wrap; }
+  .gestion-page .stock-table td.r { font-variant-numeric: tabular-nums; }
+  .gestion-page .stock-table td > select { max-width: 100%; }
+}
+
+.fiche-link { color: var(--primary-dark); font: inherit; font-weight: 700; text-decoration: underline; background: none; border: 0; cursor: pointer; text-align: left; }
+@media (max-width: 700px) {
+  .fiche-link { min-height: 44px; }
+  #view-patients td[data-colonne="Nom"],
+  #view-rdv td[data-colonne="Date"],
+  #view-caisse td[data-colonne="Montant"],
+  #view-stock td:first-child,
+  #view-utilisateurs td[data-colonne="Nom"] { font-weight: 700; color: var(--primary-dark); }
+}

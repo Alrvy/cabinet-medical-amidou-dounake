@@ -43,14 +43,14 @@
         '<label>Rôle *<select name="role">' + roleOptions("secretaire") + '</select></label>' +
         '<label>Mot de passe provisoire * (8 caractères min.)<input name="password" type="text" minlength="8" required autocomplete="off"></label>' +
         '<p class="small-muted">Communiquez ce mot de passe à la personne en main propre. Vous pourrez le réinitialiser à tout moment.</p>' +
-        '<p class="form__error" id="usr-form-err"></p>' +
+        '<p class="form__error" role="alert" id="usr-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn" id="usr-submit">Créer le compte</button></div>' +
       '</form></dialog>' +
       // Mot de passe
       '<dialog id="dlg-pwd"><form class="form" id="form-pwd" method="dialog">' +
         '<h2>Nouveau mot de passe</h2><p class="small-muted" id="pwd-for"></p>' +
         '<label>Mot de passe (8 caractères min.)<input name="password" type="text" minlength="8" required autocomplete="off"></label>' +
-        '<p class="form__error" id="pwd-form-err"></p>' +
+        '<p class="form__error" role="alert" id="pwd-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>';
 
@@ -135,7 +135,7 @@
     users.forEach(function (u) { noms[u.id] = u.nom; });
     $("#jr-body", el).innerHTML = r.data.length ? r.data.map(function (j) {
       return "<tr><td>" + G.fmtDateTime(j.quand) + "</td><td>" + esc(noms[j.utilisateur] || (j.utilisateur ? "?" : "Site public / système")) + "</td>" +
-        "<td>" + (ACTIONS[j.action] || j.action) + "</td><td>" + (TABLES[j.table_nom] || esc(j.table_nom)) + "</td></tr>";
+        "<td>" + (ACTIONS[j.action] || esc(j.action)) + "</td><td>" + (TABLES[j.table_nom] || esc(j.table_nom)) + "</td></tr>";
     }).join("") : '<tr><td colspan="4" class="small-muted">Aucune activité.</td></tr>';
   }
 

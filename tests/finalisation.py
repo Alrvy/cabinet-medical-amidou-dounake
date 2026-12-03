@@ -1,0 +1,253 @@
+"""Validation locale avec Chromium et un Supabase entièrement simulé."""
+import json
+import os
+import re
+import subprocess
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+URL = "http://localhost:8000"
+WIDTHS = (320, 360, 375, 390, 412, 768, 1024, 1366, 1920)
+ROLES = {
+    "admin": ["patients", "rdv", "caisse", "stock", "utilisateurs"],
+    "medecin": ["patients", "rdv", "caisse", "stock"],
+    "infirmier": ["patients", "rdv", "stock"],
+    "secretaire": ["patients", "rdv", "caisse"],
+}
+ROWS = {
+    "patients": "#pat-body tr",
+    "rdv": "#rdv-body tr",
+    "caisse": "#cs-body tr",
+    "stock": "#st-body tr",
+    "utilisateurs": "#usr-body tr",
+}
+errors = []
+
+
+def page(browser, width=390, **fixture):
+    context = browser.new_context(viewport={"width": width, "height": 850}, has_touch=width < 768)
+    context.add_init_script(
+        "window.fixture = " + json.dumps(fixture) + "; window.fixtureTables = [];"
+    )
+    appointment = {"status": 201, "requests": 0}
+
+    def route(request):
+        url = urlparse(request.request.url)
+        if url.hostname == "localhost":
+            request.continue_()
+        elif url.hostname == "cdn.jsdelivr.net" and "supabase-js" in url.path:
+            request.fulfill(path=ROOT / "tests/faux-supabase.js", content_type="text/javascript")
+        elif url.path == "/rest/v1/rendez_vous" and request.request.method == "POST":
+            appointment["requests"] += 1
+            if appointment["status"] == 0:
+                request.abort()
+            else:
+                request.fulfill(status=appointment["status"], headers={"access-control-allow-origin": "*"})
+        else:
+            request.abort()
+
+    context.set_default_timeout(5000)
+    tab = context.new_page()
+    tab.route(re.compile(r"^https?://(?!localhost:8000/)"), route)
+    tab.on("pageerror", lambda error: errors.append(str(error)))
+    return tab, appointment
+
+
+def no_overflow(tab):
+    assert tab.evaluate("document.documentElement.scrollWidth === innerWidth"), tab.viewport_size
+
+
+def module(tab, name):
+    if tab.locator("#module-menu").is_visible():
+        tab.click("#module-menu")
+    tab.click('[data-tab="' + name + '"]')
+    expect(tab.locator(ROWS[name]).first).to_be_visible()
+    assert tab.get_attribute('[data-tab="' + name + '"]', "aria-current") == "page"
+    no_overflow(tab)
+
+
+def public(browser):
+    tab, endpoint = page(browser)
+    tab.goto(URL + "/index.html")
+    assert tab.locator("[data-horaires]").all_text_contents() == ["Ouvert 24 h/24, 7 j/7"] * 3
+    assert tab.locator(".logo img").evaluate("(img) => img.complete && img.naturalWidth > 0")
+    tab.click(".nav-toggle")
+    expect(tab.locator("#public-nav")).to_be_visible()
+    tab.keyboard.press("Escape")
+    expect(tab.locator("#public-nav")).to_be_hidden()
+    expect(tab.locator(".nav-toggle")).to_be_focused()
+    for width in WIDTHS:
+        tab.set_viewport_size({"width": width, "height": 850})
+        no_overflow(tab)
+    tab.set_viewport_size({"width": 390, "height": 850})
+    tab.screenshot(path=ROOT / "docs/captures/site-mobile.png", animations="disabled")
+    tab.click('#rdv-form button[type="submit"]')
+    assert not tab.locator("#rdv-form").evaluate("(form) => form.checkValidity()")
+    for code in (400, 0, 201):
+        endpoint["status"] = code
+        tab.fill('[name="nom"]', "Personne fictive")
+        tab.fill('[name="tel"]', "00000000")
+        tab.fill('[name="date"]', date.today().isoformat())
+        tab.locator("#rdv-form").evaluate("(form) => { form.requestSubmit(); form.requestSubmit(); }")
+        if code == 201:
+            expect(tab.locator("#rdv-ok")).to_contain_text("a été enregistrée")
+            expect(tab.locator("#rdv-whatsapp")).to_be_visible()
+            assert "Personne" not in tab.get_attribute("#rdv-whatsapp", "href")
+            expect(tab.locator('[name="nom"]')).to_have_value("")
+        else:
+            expect(tab.locator("#rdv-error")).not_to_be_empty()
+            expect(tab.locator("#rdv-ok")).to_be_empty()
+            expect(tab.locator('[name="nom"]')).to_have_value("Personne fictive")
+    assert endpoint["requests"] == 3
+    tab.context.close()
+    print("Site, menu, horaires, logo, formulaire et réponses 400 / réseau / 201 : OK")
+
+
+def printing(tab, selector, logo, filename):
+    # Chromium peut bloquer les images de la fenêtre about:blank avec le routage CDP actif.
+    # À ce stade le SDK est remplacé et la fenêtre d’impression ne charge que le logo local.
+    tab.unroute_all(behavior="wait")
+    # Conserver le déclenchement applicatif sans ouvrir le dialogue natif de Chromium.
+    tab.evaluate("""() => {
+        if (window.testOpen) return;
+        const original = window.open;
+        window.open = (...args) => {
+            const popup = original.apply(window, args);
+            popup.print = () => {
+                popup.document.body.dataset.logoPret = String(
+                    Array.from(popup.document.images).every(img => img.complete && img.naturalWidth > 0)
+                );
+            };
+            return popup;
+        };
+        window.testOpen = true;
+    }""")
+    with tab.expect_popup() as popup:
+        tab.click(selector)
+    printed = popup.value
+    expect(printed.locator("img")).to_have_attribute("src", re.compile(logo + r"\.svg$"))
+    expect(printed.locator("body")).to_have_attribute("data-logo-pret", "true")
+    assert printed.locator("img").evaluate("(img) => img.complete && img.naturalWidth > 0")
+    printed.pdf(path=filename, prefer_css_page_size=True, print_background=True)
+    printed.close()
+    info = subprocess.check_output(["pdfinfo", filename], text=True)
+    taille = re.search(r"Page size:\s+([\d.]+) x ([\d.]+) pts", info)
+    assert taille and all(abs(float(points) - mm * 72 / 25.4) < 1 for points, mm in zip(taille.groups(), (148, 210))), info
+    return int(re.search(r"Pages:\s+(\d+)", info)[1])
+
+
+def management(browser):
+    for role, modules in ROLES.items():
+        tab, _ = page(browser, role=role)
+        tab.goto(URL + "/gestion.html")
+        expect(tab.locator("#app")).to_be_visible()
+        assert tab.locator("#tabs button").evaluate_all("(buttons) => buttons.map(b => b.dataset.tab)") == modules
+        widths = WIDTHS if role == "admin" else (390,)
+        for width in widths:
+            tab.set_viewport_size({"width": width, "height": 850})
+            for name in modules:
+                module(tab, name)
+        tab.set_viewport_size({"width": 1366, "height": 850})
+        if role == "admin":
+            module(tab, "caisse")
+            tab.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+            tab.screenshot(path=ROOT / "docs/captures/gestion-desktop.png", animations="disabled")
+        tab.set_viewport_size({"width": 390, "height": 320})
+        module(tab, "rdv")
+        tab.set_viewport_size({"width": 390, "height": 850})
+        if role == "admin":
+            tab.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+            tab.screenshot(path=ROOT / "docs/captures/gestion-mobile.png", animations="disabled")
+            tab.select_option("#rdv-filter", "tous")
+            tab.click("#rdv-add")
+            expect(tab.locator("#dlg-rdv")).to_be_visible()
+            tab.locator("#form-rdv button[type=button]").first.focus()
+            tab.keyboard.press("Escape")
+            expect(tab.locator("#dlg-rdv")).to_be_hidden()
+            tab.click("#rdv-add")
+            tab.fill('#form-rdv [name="nom"]', "Personne fictive")
+            tab.fill('#form-rdv [name="telephone"]', "00000000")
+            tab.click("#form-rdv button.btn:not([type])")
+            expect(tab.locator("#rdv-form-err")).to_contain_text("Réessayez")
+            expect(tab.locator('#form-rdv [name="nom"]')).to_have_value("Personne fictive")
+            tab.locator("#dlg-rdv [data-close]").click()
+            module(tab, "stock")
+            tab.fill("#st-search", "introuvable")
+            expect(tab.locator("#st-empty")).to_be_visible()
+            tab.fill("#st-search", "")
+            expect(tab.locator("#st-body tr")).to_have_count(1)
+            tab.click("#st-history")
+            expect(tab.locator("#dlg-history")).to_be_visible()
+            tab.keyboard.press("Escape")
+            module(tab, "utilisateurs")
+            tab.click("#usr-add")
+            expect(tab.locator("#dlg-usr")).to_be_visible()
+            tab.keyboard.press("Escape")
+        module(tab, "patients")
+        tab.locator(".fiche-link").click()
+        expect(tab.locator("#pat-fiche h2")).to_have_text("Camille Exemple <test>")
+        assert tab.locator("#pat-fiche test").count() == 0
+        if role == "admin":
+            tab.click("#pat-back")
+            tab.fill("#pat-search", "introuvable")
+            expect(tab.locator("#pat-empty")).to_contain_text("Aucun patient trouvé")
+            tab.fill("#pat-search", "")
+            tab.locator(".fiche-link").click()
+            tab.click("#pat-pay")
+            expect(tab.locator("#view-caisse.view-off #dlg-pay")).to_be_visible()
+            tab.keyboard.press("Escape")
+            with TemporaryDirectory() as tmp:
+                assert printing(tab, "[data-print-ordo]", "logo-ordonnance", tmp + "/ordonnance.pdf") == 1
+                tab.evaluate("window.fixtureLongue()")
+                assert printing(tab, "[data-print-ordo]", "logo-ordonnance", tmp + "/ordonnance-longue.pdf") > 1
+                text = subprocess.check_output(["pdftotext", tmp + "/ordonnance-longue.pdf", "-"], text=True)
+                assert "Élément fictif 30" in text
+                assert "Meilleure Santé" in text
+                assert printing(tab, "[data-print-recu]", "logo", tmp + "/recu.pdf") == 1
+        if role == "secretaire":
+            assert not set(tab.evaluate("window.fixtureTables")) & {"patients_medical", "constantes", "consultations", "ordonnances"}
+        tab.evaluate("window.fixtureExpire()")
+        expect(tab.locator("#login-form")).to_be_visible()
+        assert tab.locator("#views section").count() == 0
+        tab.context.close()
+        print(f"Gestion {role} : OK")
+
+
+def login(browser):
+    tab, _ = page(browser, role="admin", signedOut=True)
+    tab.goto(URL + "/gestion.html")
+    expect(tab.locator("#lock-screen")).to_be_visible()
+    tab.screenshot(path=ROOT / "docs/captures/connexion-mobile.png", animations="disabled")
+    tab.fill("#email", "test@example.invalid")
+    tab.fill("#password", "invalide")
+    tab.click("#login-btn")
+    expect(tab.locator("#login-error")).to_contain_text("incorrect")
+    tab.evaluate("window.fixture.offline = true")
+    tab.click("#login-btn")
+    expect(tab.locator("#login-error")).to_contain_text("connexion Internet")
+    tab.evaluate("window.fixture.offline = false")
+    tab.fill("#password", "exemple-fictif")
+    tab.click("#login-btn")
+    expect(tab.locator("#app")).to_be_visible()
+    tab.click("#btn-logout")
+    expect(tab.locator("#lock-screen")).to_be_visible()
+    tab.context.close()
+    tab, _ = page(browser, role="admin", disabled=True)
+    tab.goto(URL + "/gestion.html")
+    expect(tab.locator("#no-profile")).to_be_visible()
+    tab.context.close()
+    print("Connexion, réseau, compte désactivé et déconnexion : OK")
+
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH", "/usr/bin/chromium"))
+    public(browser)
+    login(browser)
+    management(browser)
+    assert not errors, errors
+    print("Aucune exception JavaScript dans les parcours testés.")

@@ -7,7 +7,7 @@ Tél : 66 88 60 33 / 76 44 40 52
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Site public : présentation, services, horaires, prise de rendez-vous (enregistrée en base + WhatsApp), contact |
+| `index.html` | Site public : présentation, services, horaires, demande de rendez-vous (enregistrement en base, WhatsApp facultatif), contact |
 | `gestion.html` | Logiciel de gestion (connexion obligatoire) : Patients (consultations, ordonnances), Rendez-vous, Caisse, Stock, Utilisateurs |
 | `js/gestion/*.js` | Modules du logiciel (`core.js` = noyau commun, un fichier par module) |
 | `supabase/schema.sql` | Base : stock, mouvements, rendez-vous |
@@ -50,3 +50,7 @@ python3 -m http.server 8000
 ## Déploiement (GitHub Pages)
 
 Settings → Pages → Source : branche `main`, dossier `/ (root)`.
+
+## Recette de livraison
+
+Voir [Finalisation, tests et impression A5](docs/FINALISATION.md).

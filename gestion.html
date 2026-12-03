@@ -10,13 +10,13 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/gestion.css">
 </head>
-<body class="stock-page">
+<body class="stock-page gestion-page">
 
   <header class="header stock-header">
     <div class="container header__inner">
       <a href="index.html" class="logo">
-        <img src="img/favicon.svg" alt="" width="30" height="30">
-        <span>Cabinet Amidou Dounake<br><strong>Gestion</strong></span>
+        <img src="img/logo-clair.svg" alt="" width="30" height="30">
+        <span>Cabinet Médical Amidou Dounake<br><strong>Gestion</strong></span>
       </a>
       <div class="user-box hidden" id="user-box">
         <span id="user-name"></span>
@@ -34,7 +34,8 @@
 
   <!-- Connexion -->
   <section id="lock-screen" class="lock container hidden">
-    <h1>Espace cabinet</h1>
+    <img class="login-logo" src="img/logo.svg" alt="" width="48" height="60">
+    <h1>Connexion au cabinet</h1>
     <p>Connectez-vous avec le compte fourni par l'administrateur.</p>
     <form id="login-form" class="form">
       <label>E-mail<input type="email" id="email" autocomplete="username" required></label>
@@ -52,10 +53,17 @@
   </section>
 
   <!-- Application -->
-  <main id="app" class="container hidden" style="padding-bottom:3rem">
-    <nav class="tabs" id="tabs" role="tablist"></nav>
-    <div id="views"></div>
-    <p class="small-muted" id="sync-status"></p>
+  <main id="app" class="container hidden">
+    <button type="button" class="btn btn--ghost" id="module-menu" aria-expanded="false" aria-controls="tabs">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <span>Modules</span>
+    </button>
+    <nav class="tabs" id="tabs" aria-label="Modules du cabinet"></nav>
+    <div class="workspace">
+      <h1 id="module-title" tabindex="-1"></h1>
+      <p class="small-muted" id="sync-status" role="status"></p>
+      <div id="views"></div>
+    </div>
   </main>
 
   <div id="toast" class="toast" role="status"></div>
