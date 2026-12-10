@@ -6,7 +6,7 @@
   var TABLES = {
     patients: "Patient", patients_medical: "Infos médicales", consultations: "Consultation",
     constantes: "Constantes", articles: "Article de stock", rendez_vous: "Rendez-vous", profils: "Compte",
-    ordonnances: "Ordonnance", actes: "Tarif", paiements: "Paiement"
+    ordonnances: "Ordonnance", examens_imagerie: "Examen d’imagerie", actes: "Tarif", paiements: "Paiement"
   };
   var ACTIONS = { INSERT: "Création", UPDATE: "Modification", DELETE: "Suppression" };
 

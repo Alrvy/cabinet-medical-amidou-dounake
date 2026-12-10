@@ -396,6 +396,7 @@
             .filter(Boolean).join(" · ") + '</p></div>' +
         '<div class="actions">' +
           (G.encaisser ? '<button class="btn btn--small" id="pat-pay">Encaisser</button>' : "") +
+          (G.soignant() ? '<button class="btn btn--small btn--ghost" id="pat-imagerie">Imagerie</button>' : '') +
           '<button class="btn btn--small btn--ghost" id="pat-edit">Modifier</button>' +
         '</div>' +
         '<div class="kv-grid">' +
@@ -444,6 +445,11 @@
     fiche.innerHTML = html;
     $("#pat-back", fiche).addEventListener("click", retourListe);
     $("#pat-edit", fiche).addEventListener("click", function () { ouvrirFormPatient(patient); });
+    var imagerie = $("#pat-imagerie", fiche);
+    if (imagerie) imagerie.addEventListener("click", function () {
+      G.ouvrir("imagerie", { id: p.id, prenom: p.prenom, nom: p.nom });
+      G.$("#module-title").focus();
+    });
     var pay = $("#pat-pay", fiche);
     if (pay) pay.addEventListener("click", function () {
       G.encaisser({ patient_id: patient.id, patient_nom: patient.prenom + " " + patient.nom, apres: function () { ouvrirFiche(patient.id); } });
