@@ -10,6 +10,10 @@
   const lignes = [{ medicament: "Produit fictif", posologie: "Texte de démonstration" }];
   const data = {
     patients: [patient],
+    examens_imagerie: [
+      { id: "radio-1", patient_id: id, patients: patient, type_examen: "radiographie", libelle: "Radiographie fictive", statut: "demande" },
+      { id: "echo-1", patient_id: id, patients: patient, type_examen: "echographie", libelle: "Échographie fictive", statut: "demande" }
+    ],
     profils: [profil],
     patients_medical: [{ allergies: "Alerte fictive" }],
     rendez_vous: [{ id, nom: "Camille Exemple", telephone: "00 00 00 00", date_souhaitee: today.slice(0, 10), moment: "Matin", statut: "en_attente" }],
@@ -36,24 +40,34 @@
     from(table) {
       window.fixtureTables.push(table);
       let single = false;
-      let write = false;
+      let write;
+      const filtres = {};
       let affichageVide = false;
       const query = {
         then(resolve) {
           const rows = affichageVide ? [] : data[table] || [];
+          if (table === "examens_imagerie") {
+            if (write && cfg.erreurImagerie) return resolve({ error: { message: "Failed to fetch" } });
+            const correspond = row => Object.entries(filtres).every(([key, value]) => row[key] === value);
+            if (write?.method === "insert") rows.unshift({ id: "examen-" + rows.length, patients: patient, ...write.values });
+            if (write?.method === "update") rows.filter(correspond).forEach(row => Object.assign(row, write.values));
+            const resultats = rows.filter(correspond);
+            return resolve({ data: single ? resultats[0] : resultats });
+          }
           if (write) return resolve({ error: { message: "Failed to fetch" } });
           resolve({ data: single ? rows[0] || null : rows, count: rows.length });
         }
       };
-      for (const method of ["select", "eq", "neq", "lte", "gte", "lt", "gt", "in", "order", "limit", "range"]) {
+      for (const method of ["select", "neq", "lte", "gte", "lt", "gt", "in", "order", "limit", "range"]) {
         query[method] = () => query;
       }
+      query.eq = (clé, valeur) => { filtres[clé] = valeur; return query; };
       query.or = filtre => { affichageVide = filtre.includes("introuvable"); return query; };
       for (const method of ["single", "maybeSingle"]) {
         query[method] = () => { single = true; return query; };
       }
       for (const method of ["insert", "update", "delete"]) {
-        query[method] = () => { write = true; return query; };
+        query[method] = values => { write = { method, values }; return query; };
       }
       return query;
     }

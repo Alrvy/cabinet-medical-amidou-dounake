@@ -14,13 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 URL = "http://localhost:8000"
 WIDTHS = (320, 360, 375, 390, 412, 768, 1024, 1366, 1920)
 ROLES = {
-    "admin": ["patients", "rdv", "caisse", "stock", "utilisateurs"],
-    "medecin": ["patients", "rdv", "caisse", "stock"],
-    "infirmier": ["patients", "rdv", "stock"],
+    "admin": ["patients", "imagerie", "rdv", "caisse", "stock", "utilisateurs"],
+    "medecin": ["patients", "imagerie", "rdv", "caisse", "stock"],
+    "infirmier": ["patients", "imagerie", "rdv", "stock"],
     "secretaire": ["patients", "rdv", "caisse"],
 }
 ROWS = {
     "patients": "#pat-body tr",
+    "imagerie": ".imagerie-examen",
     "rdv": "#rdv-body tr",
     "caisse": "#cs-body tr",
     "stock": "#st-body tr",
@@ -141,6 +142,48 @@ def printing(tab, selector, logo, filename):
     return int(re.search(r"Pages:\s+(\d+)", info)[1])
 
 
+def imagerie(tab, role):
+    if role == "secretaire":
+        assert tab.locator("#pat-imagerie").count() == 0
+        assert "examens_imagerie" not in tab.evaluate("window.fixtureTables")
+        return
+    tab.click("#pat-imagerie")
+    expect(tab.locator("#imagerie-contexte")).to_have_text("Camille Exemple <test>")
+    expect(tab.locator(".imagerie-examen")).to_have_count(2)
+    tab.select_option("#imagerie-type", "echographie")
+    expect(tab.locator(".imagerie-examen")).to_have_count(1)
+    expect(tab.locator(".imagerie-examen h3")).to_have_text("Échographie fictive")
+    if role == "infirmier":
+        assert tab.locator('#imagerie-ajout, [data-action="edit"]').count() == 0
+    else:
+        tab.click("#imagerie-ajout")
+        dialog = tab.locator("#dlg-imagerie")
+        dialog.locator('[name="type_examen"]').select_option("echographie")
+        dialog.locator('[name="libelle"]').fill("Examen synthétique")
+        dialog.locator('[name="statut"]').select_option("realise")
+        dialog.get_by_role("button", name="Enregistrer").click()
+        expect(dialog.get_by_role("alert")).to_contain_text("date de réalisation")
+        dialog.locator('[name="date_examen"]').fill("2026-11-20")
+        dialog.locator('[name="compte_rendu"]').fill("Compte rendu fictif <b>test</b>")
+        tab.evaluate("window.fixture.erreurImagerie = true")
+        dialog.get_by_role("button", name="Enregistrer").click()
+        expect(dialog.get_by_role("alert")).to_contain_text("Réessayez")
+        expect(dialog.locator('[name="compte_rendu"]')).to_have_value("Compte rendu fictif <b>test</b>")
+        tab.evaluate("window.fixture.erreurImagerie = false")
+        dialog.get_by_role("button", name="Enregistrer").click()
+        examen = tab.locator(".imagerie-examen").filter(has_text="Examen synthétique")
+        expect(examen).to_be_visible()
+        examen.locator("summary").click()
+        expect(examen.locator("dd").last).to_have_text("Compte rendu fictif <b>test</b>")
+        assert examen.locator("dd b").count() == 0
+        examen.get_by_role("button", name="Modifier l’examen").click()
+        dialog.locator('[name="statut"]').select_option("annule")
+        dialog.get_by_role("button", name="Enregistrer").click()
+        expect(examen.locator(".badge")).to_have_text("Annulé")
+    tab.click("#imagerie-retour")
+    expect(tab.locator("#pat-fiche h2")).to_have_text("Camille Exemple <test>")
+
+
 def management(browser):
     for role, modules in ROLES.items():
         tab, _ = page(browser, role=role)
@@ -192,6 +235,7 @@ def management(browser):
         tab.locator(".fiche-link").click()
         expect(tab.locator("#pat-fiche h2")).to_have_text("Camille Exemple <test>")
         assert tab.locator("#pat-fiche test").count() == 0
+        imagerie(tab, role)
         if role == "admin":
             tab.click("#pat-back")
             tab.fill("#pat-search", "introuvable")

@@ -11,6 +11,7 @@
   background: var(--primary-dark); color: #fff; padding: 0.8rem 1.3rem; border-radius: 12px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); transition: transform 0.25s; z-index: 100; max-width: 92vw;
 }
+.toast:not(.is-visible) { visibility: hidden; }
 .toast.is-visible { transform: translate(-50%, 0); }
 .toast--err { background: var(--danger); }
 
@@ -150,4 +151,36 @@ dialog { max-height: 94vh; overflow-y: auto; }
   #view-caisse td[data-colonne="Montant"],
   #view-stock td:first-child,
   #view-utilisateurs td[data-colonne="Nom"] { font-weight: 700; color: var(--primary-dark); }
+}
+
+.gestion-page {
+  --gestion-rail: #064638;
+  --gestion-rail-active: #126450;
+}
+.gestion-page #tabs {
+  background: var(--gestion-rail);
+  border-color: var(--gestion-rail);
+}
+.gestion-page #tabs .tab { color: #e0f3ec; }
+.gestion-page #tabs .tab:hover,
+.gestion-page #tabs .tab.is-active { color: #fff; background: var(--gestion-rail-active); }
+.gestion-page #tabs .tab.is-active { box-shadow: inset 3px 0 #9ae6ce; }
+.gestion-page #tabs .tab:focus-visible { outline-color: #9ae6ce; }
+.imagerie-filtres h2 { font-size: 1.2rem; color: var(--primary-dark); overflow-wrap: anywhere; }
+.imagerie-actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.imagerie-controles { display: flex; gap: .75rem; flex-wrap: wrap; }
+.imagerie-controles label { display: grid; gap: .3rem; flex: 0 1 12rem; font-weight: 600; }
+.imagerie-controles select { min-width: 0; min-height: 44px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-control); padding: .5rem; }
+.imagerie-etat { margin-top: .75rem; }
+.imagerie-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; }
+.imagerie-examen { margin-top: 0; min-width: 0; }
+.imagerie-examen .card-box__head { align-items: start; }
+.imagerie-examen summary { cursor: pointer; color: var(--primary-dark); font-weight: 600; padding-block: .6rem; }
+.imagerie-examen dl { margin: 0 0 .75rem; }
+.imagerie-examen dt { font-weight: 600; margin-top: .4rem; }
+.imagerie-examen dd { margin: 0; white-space: pre-wrap; }
+.imagerie-pages { justify-content: center; margin-top: 1rem; }
+@media (max-width: 700px) {
+  .imagerie-controles label { flex: 1 1 8rem; }
+  .imagerie-examen summary { min-height: 44px; }
 }
