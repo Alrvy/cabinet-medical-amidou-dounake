@@ -5,7 +5,7 @@
   let authChange;
   const id = "test-001";
   const today = new Date().toISOString();
-  const patient = { id, numero: 1, prenom: "Camille", nom: "Exemple <test>", telephone: "00 00 00 00", cree_le: today };
+  const patient = { id, numero: 1, prenom: "Camille", nom: "Exemple <test>", date_naissance: "2000-01-01", telephone: "00 00 00 00", cree_le: today };
   const profil = { id, nom: "Personnel fictif", email: "test@example.invalid", role: cfg.role, actif: !cfg.disabled };
   const lignes = [{ medicament: "Produit fictif", posologie: "Texte de démonstration" }];
   const data = {

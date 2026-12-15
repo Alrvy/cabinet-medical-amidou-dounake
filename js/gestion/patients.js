@@ -47,7 +47,8 @@
         '</div>' +
         '<div class="form__row">' +
           '<label>Sexe<select name="sexe"><option value="">—</option><option value="F">Féminin</option><option value="M">Masculin</option></select></label>' +
-          '<label>Date de naissance<input name="date_naissance" type="date"></label>' +
+          '<label>Âge<input name="age_valeur" type="number" min="0" max="1560" step="1" inputmode="numeric"></label>' +
+          '<label>Unité de l’âge<select name="age_unite"><option value="ans">Ans</option><option value="mois">Mois</option></select></label>' +
         '</div>' +
         '<div class="form__row">' +
           '<label>Téléphone<input name="telephone" type="tel" placeholder="70 00 00 00"></label>' +
@@ -272,7 +273,7 @@
         '<div class="adr">' + esc(cfg.adresseOrdonnance || "Banconi Zèkènèkorobougou Face à la Pharmacie Djiguiya au Razel") + '</div>' +
         '<div class="tel">Tél : ' + esc(cfg.telephones || "") + ' Bamako - Mali</div>' +
       '</div></div>' +
-      '<div class="champs">' + champ("Prénom", p.prenom) + champ("Age", p.date_naissance ? G.ageTexte(p.date_naissance) : "") +
+      '<div class="champs">' + champ("Prénom", p.prenom) + champ("Age", agePatient(p)) +
         champ("Poids", poids ? poids + " kg" : "") + '</div>' +
       '<div class="champs champs2">' + champ("Nom", p.nom) + champ("Sexe", p.sexe || "") +
         champ("TA", k.tension_sys && k.tension_dia ? k.tension_sys + "/" + k.tension_dia : "") +
@@ -296,7 +297,7 @@
   // ---------------- Liste ----------------
   async function chargerListe() {
     var q = $("#pat-search", el).value.trim().replace(/[,()%*\\]/g, " ").trim();
-    var req = G.db.from("patients").select("id, numero, nom, prenom, sexe, date_naissance, telephone, cree_le");
+    var req = G.db.from("patients").select("id, numero, nom, prenom, sexe, date_naissance, age_mois, telephone, cree_le");
     if (q) {
       var num = q.replace(/^P-?0*/i, "");
       var filtres = ["nom.ilike.*" + q + "*", "prenom.ilike.*" + q + "*", "telephone.ilike.*" + q.replace(/\s/g, "") + "*"];
@@ -315,7 +316,7 @@
       return '<tr data-id="' + p.id + '" class="clickable">' +
         '<td class="mono">' + G.numDossier(p.numero) + '</td>' +
         '<td><button type="button" class="fiche-link">' + esc(p.prenom) + ' ' + esc(p.nom) + '</button></td>' +
-        '<td>' + esc(p.sexe || "—") + (p.date_naissance ? " · " + G.ageTexte(p.date_naissance) : "") + '</td>' +
+        '<td>' + esc(p.sexe || "—") + (agePatient(p) ? " · " + agePatient(p) : "") + '</td>' +
         '<td>' + esc(p.telephone || "—") + '</td>' +
         '<td>' + G.fmtDate(p.cree_le) + '</td></tr>';
     }).join("");
@@ -325,11 +326,32 @@
   }
 
   // ---------------- Formulaire identité ----------------
+  function champsAge(p) {
+    if (!p) return { age_unite: "ans" };
+    if (p.age_mois != null) {
+      if (p.age_mois < 12 || p.age_mois % 12 !== 0) return { age_valeur: p.age_mois, age_unite: "mois" };
+      return { age_valeur: p.age_mois / 12, age_unite: "ans" };
+    }
+    var historique = G.ageTexte(p.date_naissance);
+    return historique
+      ? { age_valeur: parseInt(historique, 10), age_unite: historique.endsWith("mois") ? "mois" : "ans" }
+      : { age_unite: "ans" };
+  }
+
+  function agePatient(p) {
+    var age = champsAge(p);
+    if (age.age_valeur == null) return "";
+    return age.age_valeur + " " + (age.age_unite === "ans" && age.age_valeur === 1 ? "an" : age.age_unite);
+  }
+
   function ouvrirFormPatient(p, prerempli) {
     var dialogue = $("#dlg-patient", el);
     var f = $("#form-patient", dialogue);
     $("h2", dialogue).textContent = p ? "Modifier le patient" : "Nouveau patient";
-    G.remplirForm(f, p || prerempli || null);
+    var age = champsAge(p);
+    G.remplirForm(f, Object.assign({}, p || prerempli, age));
+    f.dataset.ageHistorique = p && p.age_mois == null && p.date_naissance
+      ? String(age.age_valeur) + ":" + age.age_unite : "";
     f.dataset.id = p ? p.id : "";
     $("#pat-form-err", el).textContent = "";
     dialogue.showModal();
@@ -339,7 +361,15 @@
     e.preventDefault();
     var f = e.target, d = G.lireForm(f), r;
     if (!d.nom || !d.prenom) { $("#pat-form-err", el).textContent = "Nom et prénom obligatoires."; return; }
-    if (d.date_naissance && d.date_naissance > G.today()) { $("#pat-form-err", el).textContent = "Date de naissance dans le futur."; return; }
+    var age = d.age_valeur === null ? null : Number(d.age_valeur) * (d.age_unite === "ans" ? 12 : 1);
+    if (age !== null && (!Number.isInteger(age) || age < 0 || age > 1560)) {
+      $("#pat-form-err", el).textContent = "Saisissez un âge entier compris entre 0 et 130 ans (1 560 mois).";
+      return;
+    }
+    // Une modification d’identité seule conserve le calcul à partir de la date historique.
+    if (f.dataset.ageHistorique !== d.age_valeur + ":" + d.age_unite) d.age_mois = age;
+    delete d.age_valeur;
+    delete d.age_unite;
     if (f.dataset.id) r = await G.db.from("patients").update(d).eq("id", f.dataset.id).select().single();
     else r = await G.db.from("patients").insert(d).select().single();
     if (r.error) { $("#pat-form-err", el).textContent = G.errMsg(r.error); return; }
@@ -393,7 +423,7 @@
         '<div><span class="mono muted">' + G.numDossier(p.numero) + '</span>' +
           '<h2>' + esc(p.prenom) + ' ' + esc(p.nom) + '</h2>' +
           '<p class="muted">' + [p.sexe === "F" ? "Femme" : p.sexe === "M" ? "Homme" : "",
-            p.date_naissance ? G.ageTexte(p.date_naissance) + " (né(e) le " + G.fmtDate(p.date_naissance) + ")" : ""]
+            agePatient(p)]
             .filter(Boolean).join(" · ") + '</p></div>' +
         '<div class="actions">' +
           (G.encaisser ? '<button class="btn btn--small" id="pat-pay">Encaisser</button>' : "") +
