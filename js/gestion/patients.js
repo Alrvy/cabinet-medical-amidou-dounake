@@ -9,8 +9,8 @@
   function constantesHtml(prefix) {
     return '' +
       '<div class="form__row form__row--4">' +
-        '<label>Tension (max)<input name="' + prefix + 'tension_sys" type="number" min="40" max="300" placeholder="120"></label>' +
-        '<label>Tension (min)<input name="' + prefix + 'tension_dia" type="number" min="20" max="200" placeholder="80"></label>' +
+        '<label>Tension (max)<input name="' + prefix + 'tension_sys" type="number" min="4" max="30" step="0.1" inputmode="decimal" placeholder="11"></label>' +
+        '<label>Tension (min)<input name="' + prefix + 'tension_dia" type="number" min="2" max="20" step="0.1" inputmode="decimal" placeholder="7"></label>' +
         '<label>Température °C<input name="' + prefix + 'temperature" type="number" step="0.1" min="30" max="45" placeholder="37.0"></label>' +
         '<label>Pouls /min<input name="' + prefix + 'pouls" type="number" min="20" max="250"></label>' +
       '</div>' +
@@ -530,7 +530,10 @@
 
   function fmtTension(c) {
     if (c.tension_sys == null && c.tension_dia == null) return "";
-    return (c.tension_sys ?? "—") + "/" + (c.tension_dia ?? "—");
+    var formater = function (valeur) {
+      return valeur == null ? "—" : String(valeur / 10).replace(".", ",");
+    };
+    return formater(c.tension_sys) + "/" + formater(c.tension_dia);
   }
 
   function fmtConst(c) {
@@ -671,7 +674,10 @@
     var c = {}, rempli = false;
     CONST_CHAMPS.forEach(function (k) {
       var v = d[prefix + k];
-      if (v != null) { c[k] = Number(v); rempli = true; }
+      if (v == null) return;
+      // La saisie est en cmHg. Le stockage et les seuils restent en mmHg.
+      c[k] = k === "tension_sys" || k === "tension_dia" ? Math.round(Number(v) * 10) : Number(v);
+      rempli = true;
     });
     return rempli ? c : null;
   }
