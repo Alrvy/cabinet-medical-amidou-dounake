@@ -19,7 +19,7 @@
     rendez_vous: [{ id, nom: "Camille Exemple", telephone: "00 00 00 00", date_souhaitee: today.slice(0, 10), moment: "Matin", statut: "en_attente" }],
     articles: [{ id, nom: "Article fictif", categorie: "Consommable", unite: "pièce", quantite: 2, seuil: 4 }],
     ordonnances: [{ id, numero: 1, date: today, lignes }],
-    paiements: [{ id, numero: 1, date: today, patient_nom: "Camille Exemple", mode: "especes", total: 2500, lignes: [{ libelle: "Acte fictif", prix: 2500, quantite: 1 }] }],
+    paiements: [{ id, patient_id: id, numero: 1, date: today, patient_nom: "Camille Exemple", mode: "especes", total: 2500, lignes: [{ libelle: "Acte fictif", prix: 2500, quantite: 1 }] }],
     journal: [{ date: today, action: "Essai fictif" }]
   };
   window.fixtureLongue = () => {
@@ -61,7 +61,18 @@
               rows.push(dossier);
               return resolve({ data: dossier });
             }
-            if (filtres.id) return resolve({ data: rows.find(dossier => dossier.id === filtres.id) });
+            if (filtres.id) {
+              const index = rows.findIndex(dossier => dossier.id === filtres.id);
+              if (write?.method === "delete") {
+                if (cfg.role !== "admin" || cfg.refusSuppression || index < 0) return resolve({ data: null });
+                return resolve({ data: rows.splice(index, 1)[0] });
+              }
+              if (write?.method === "update" && index >= 0) Object.assign(rows[index], write.values);
+              return resolve({ data: rows[index] });
+            }
+          }
+          if (table === "paiements" && filtres.patient_id) {
+            return resolve({ data: rows.filter(paiement => paiement.patient_id === filtres.patient_id) });
           }
           if (write) return resolve({ error: { message: "Failed to fetch" } });
           resolve({ data: single ? rows[0] || null : rows, count: rows.length });

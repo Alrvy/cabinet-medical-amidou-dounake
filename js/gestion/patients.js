@@ -398,7 +398,8 @@
         '<div class="actions">' +
           (G.encaisser ? '<button class="btn btn--small" id="pat-pay">Encaisser</button>' : "") +
           (G.soignant() ? '<button class="btn btn--small btn--ghost" id="pat-imagerie">Imagerie</button>' : '') +
-          '<button class="btn btn--small btn--ghost" id="pat-edit">Modifier</button>' +
+          '<button type="button" class="btn btn--small btn--ghost" id="pat-edit">Modifier le patient</button>' +
+          (G.peut("admin") ? '<button type="button" class="btn btn--small btn--danger" id="pat-delete">Supprimer le dossier</button>' : '') +
         '</div>' +
         '<div class="kv-grid">' +
           info("Téléphone", p.telephone) + info("Adresse", p.adresse) +
@@ -446,6 +447,8 @@
     fiche.innerHTML = html;
     $("#pat-back", fiche).addEventListener("click", retourListe);
     $("#pat-edit", fiche).addEventListener("click", function () { ouvrirFormPatient(patient); });
+    var supprimer = $("#pat-delete", fiche);
+    if (supprimer) supprimer.addEventListener("click", function () { supprimerPatient(p, supprimer); });
     var imagerie = $("#pat-imagerie", fiche);
     if (imagerie) imagerie.addEventListener("click", function () {
       G.ouvrir("imagerie", { id: p.id, prenom: p.prenom, nom: p.nom });
@@ -572,6 +575,39 @@
         apres: function () { ouvrirFiche(patient.id); } });
     } else if ((b = e.target.closest("[data-print-recu]"))) {
       G.imprimerRecu(patient._paiements.find(function (x) { return x.id === b.dataset.printRecu; }));
+    }
+  }
+
+  async function supprimerPatient(dossier, bouton) {
+    if (!G.peut("admin") || bouton.disabled) return;
+    var raisonRecu = "Ce dossier contient des reçus protégés. La suppression du dossier est indisponible.";
+    if (dossier._paiements.length) { G.toast(raisonRecu, true); return; }
+    var confirme = window.confirm(
+      "Supprimer définitivement le dossier " + G.numDossier(dossier.numero) + " de " +
+      dossier.prenom + " " + dossier.nom + " ?\n\n" +
+      "Les informations médicales, consultations, constantes, ordonnances et examens d’imagerie liés seront supprimés. " +
+      "Les rendez-vous seront conservés sans lien avec ce dossier."
+    );
+    if (!confirme) return;
+    bouton.disabled = true;
+    try {
+      var resultat = await G.db.from("patients").delete().eq("id", dossier.id).select("id").maybeSingle();
+      if (!bouton.isConnected) return;
+      if (resultat.error) throw resultat.error;
+      if (!resultat.data) {
+        G.toast("Suppression non confirmée. Actualisez la liste et vérifiez vos droits.", true);
+        return;
+      }
+      if (patient && patient.id === dossier.id) retourListe();
+      G.toast("Dossier patient supprimé.");
+    } catch (erreur) {
+      if (bouton.isConnected) {
+        var recuProtege = /reçu est déjà annulé|annulation avec motif est autorisée|reçu ne peut pas être modifié/i
+          .test(erreur.message || "");
+        G.toast(recuProtege ? raisonRecu : G.errMsg(erreur), true);
+      }
+    } finally {
+      bouton.disabled = false;
     }
   }
 

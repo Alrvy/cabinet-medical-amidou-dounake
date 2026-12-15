@@ -255,6 +255,9 @@ def management(browser):
                 assert printing(tab, "[data-print-recu]", "logo", tmp + "/recu.pdf") == 1
         if role == "secretaire":
             assert not set(tab.evaluate("window.fixtureTables")) & {"patients_medical", "constantes", "consultations", "ordonnances"}
+        if role == "admin":
+            tab.click("#pat-delete")
+            expect(tab.locator("#toast")).to_contain_text("reçus protégés")
         tab.click("#pat-back")
         tab.click("#pat-add")
         formulaire = tab.get_by_role("dialog", name="Nouveau patient")
@@ -267,7 +270,26 @@ def management(browser):
         tab.click("#pat-edit")
         modification = tab.get_by_role("dialog", name="Modifier le patient")
         expect(modification.get_by_label("Prénom")).to_have_value("Mina")
-        modification.get_by_role("button", name="Annuler").click()
+        modification.get_by_label("Prénom").fill("Mina corrigée")
+        modification.get_by_role("button", name="Enregistrer").click()
+        expect(tab.locator("#pat-fiche h2")).to_have_text("Mina corrigée Dossier fictif")
+        supprimer = tab.locator("#pat-delete")
+        if role == "admin":
+            tab.once("dialog", lambda confirmation: confirmation.dismiss())
+            supprimer.click()
+            expect(tab.locator("#pat-fiche h2")).to_have_text("Mina corrigée Dossier fictif")
+            tab.evaluate("window.fixture.refusSuppression = true")
+            tab.once("dialog", lambda confirmation: confirmation.accept())
+            supprimer.click()
+            expect(tab.locator("#toast")).to_contain_text("Suppression non confirmée")
+            tab.evaluate("window.fixture.refusSuppression = false")
+            tab.once("dialog", lambda confirmation: confirmation.accept())
+            supprimer.click()
+            expect(tab.locator("#pat-liste")).to_be_visible()
+            expect(tab.locator(".fiche-link")).to_have_count(1)
+            expect(tab.locator("#toast")).to_have_text("Dossier patient supprimé.")
+        else:
+            expect(supprimer).to_have_count(0)
         tab.evaluate("window.fixtureExpire()")
         expect(tab.locator("#login-form")).to_be_visible()
         assert tab.locator("#views section").count() == 0
