@@ -9,8 +9,8 @@
   function constantesHtml(prefix) {
     return '' +
       '<div class="form__row form__row--4">' +
-        '<label>Tension (max)<input name="' + prefix + 'tension_sys" type="number" min="40" max="300" placeholder="120"></label>' +
-        '<label>Tension (min)<input name="' + prefix + 'tension_dia" type="number" min="20" max="200" placeholder="80"></label>' +
+        '<label>Tension (max)<input name="' + prefix + 'tension_sys" type="number" min="4" max="30" step="0.1" inputmode="decimal" placeholder="11"></label>' +
+        '<label>Tension (min)<input name="' + prefix + 'tension_dia" type="number" min="2" max="20" step="0.1" inputmode="decimal" placeholder="7"></label>' +
         '<label>Température °C<input name="' + prefix + 'temperature" type="number" step="0.1" min="30" max="45" placeholder="37.0"></label>' +
         '<label>Pouls /min<input name="' + prefix + 'pouls" type="number" min="20" max="250"></label>' +
       '</div>' +
@@ -47,7 +47,8 @@
         '</div>' +
         '<div class="form__row">' +
           '<label>Sexe<select name="sexe"><option value="">—</option><option value="F">Féminin</option><option value="M">Masculin</option></select></label>' +
-          '<label>Date de naissance<input name="date_naissance" type="date"></label>' +
+          '<label>Âge<input name="age_valeur" type="number" min="0" max="1560" step="1" inputmode="numeric"></label>' +
+          '<label>Unité de l’âge<select name="age_unite"><option value="ans">Ans</option><option value="mois">Mois</option></select></label>' +
         '</div>' +
         '<div class="form__row">' +
           '<label>Téléphone<input name="telephone" type="tel" placeholder="70 00 00 00"></label>' +
@@ -72,7 +73,7 @@
       '</form></dialog>' +
       // ----- Dialogue constantes -----
       '<dialog id="dlg-const"><form class="form" id="form-const" method="dialog">' +
-        '<h2>Prise de constantes</h2>' + constantesHtml("") +
+        '<h2>Prise de constantes</h2><p class="small-muted">Tous les champs sont facultatifs.</p>' + constantesHtml("") +
         '<label>Note<input name="note"></label>' +
         '<p class="form__error" role="alert" id="const-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
@@ -81,7 +82,7 @@
       '<dialog id="dlg-consult" class="dialog--large"><form class="form" id="form-consult" method="dialog">' +
         '<h2 id="consult-title">Nouvelle consultation</h2>' +
         '<label>Motif *<input name="motif" required placeholder="Ex : fièvre depuis 3 jours"></label>' +
-        '<details class="consult-const"><summary>Constantes (facultatif)</summary>' + constantesHtml("c_") + '</details>' +
+        '<details class="consult-const"><summary>Constantes (facultatives)</summary>' + constantesHtml("c_") + '</details>' +
         '<label>Examen clinique<textarea name="examen" rows="3"></textarea></label>' +
         '<label>Diagnostic<textarea name="diagnostic" rows="2"></textarea></label>' +
         '<label>Traitement / prescription<textarea name="traitement" rows="3"></textarea></label>' +
@@ -272,10 +273,10 @@
         '<div class="adr">' + esc(cfg.adresseOrdonnance || "Banconi Zèkènèkorobougou Face à la Pharmacie Djiguiya au Razel") + '</div>' +
         '<div class="tel">Tél : ' + esc(cfg.telephones || "") + ' Bamako - Mali</div>' +
       '</div></div>' +
-      '<div class="champs">' + champ("Prénom", p.prenom) + champ("Age", p.date_naissance ? G.ageTexte(p.date_naissance) : "") +
+      '<div class="champs">' + champ("Prénom", p.prenom) + champ("Age", agePatient(p)) +
         champ("Poids", poids ? poids + " kg" : "") + '</div>' +
       '<div class="champs champs2">' + champ("Nom", p.nom) + champ("Sexe", p.sexe || "") +
-        champ("TA", k.tension_sys && k.tension_dia ? k.tension_sys + "/" + k.tension_dia : "") +
+        champ("TA", fmtTension(k)) +
         champ("T°", k.temperature ? k.temperature + "°" : "") + '</div>' +
       '<hr class="trait"><hr class="trait2">' +
       '<h1><span>Ordonnance Médicale</span></h1>' +
@@ -296,7 +297,7 @@
   // ---------------- Liste ----------------
   async function chargerListe() {
     var q = $("#pat-search", el).value.trim().replace(/[,()%*\\]/g, " ").trim();
-    var req = G.db.from("patients").select("id, numero, nom, prenom, sexe, date_naissance, telephone, cree_le");
+    var req = G.db.from("patients").select("id, numero, nom, prenom, sexe, date_naissance, age_mois, telephone, cree_le");
     if (q) {
       var num = q.replace(/^P-?0*/i, "");
       var filtres = ["nom.ilike.*" + q + "*", "prenom.ilike.*" + q + "*", "telephone.ilike.*" + q.replace(/\s/g, "") + "*"];
@@ -315,7 +316,7 @@
       return '<tr data-id="' + p.id + '" class="clickable">' +
         '<td class="mono">' + G.numDossier(p.numero) + '</td>' +
         '<td><button type="button" class="fiche-link">' + esc(p.prenom) + ' ' + esc(p.nom) + '</button></td>' +
-        '<td>' + esc(p.sexe || "—") + (p.date_naissance ? " · " + G.ageTexte(p.date_naissance) : "") + '</td>' +
+        '<td>' + esc(p.sexe || "—") + (agePatient(p) ? " · " + agePatient(p) : "") + '</td>' +
         '<td>' + esc(p.telephone || "—") + '</td>' +
         '<td>' + G.fmtDate(p.cree_le) + '</td></tr>';
     }).join("");
@@ -325,11 +326,32 @@
   }
 
   // ---------------- Formulaire identité ----------------
+  function champsAge(p) {
+    if (!p) return { age_unite: "ans" };
+    if (p.age_mois != null) {
+      if (p.age_mois < 12 || p.age_mois % 12 !== 0) return { age_valeur: p.age_mois, age_unite: "mois" };
+      return { age_valeur: p.age_mois / 12, age_unite: "ans" };
+    }
+    var historique = G.ageTexte(p.date_naissance);
+    return historique
+      ? { age_valeur: parseInt(historique, 10), age_unite: historique.endsWith("mois") ? "mois" : "ans" }
+      : { age_unite: "ans" };
+  }
+
+  function agePatient(p) {
+    var age = champsAge(p);
+    if (age.age_valeur == null) return "";
+    return age.age_valeur + " " + (age.age_unite === "ans" && age.age_valeur === 1 ? "an" : age.age_unite);
+  }
+
   function ouvrirFormPatient(p, prerempli) {
     var dialogue = $("#dlg-patient", el);
     var f = $("#form-patient", dialogue);
     $("h2", dialogue).textContent = p ? "Modifier le patient" : "Nouveau patient";
-    G.remplirForm(f, p || prerempli || null);
+    var age = champsAge(p);
+    G.remplirForm(f, Object.assign({}, p || prerempli, age));
+    f.dataset.ageHistorique = p && p.age_mois == null && p.date_naissance
+      ? String(age.age_valeur) + ":" + age.age_unite : "";
     f.dataset.id = p ? p.id : "";
     $("#pat-form-err", el).textContent = "";
     dialogue.showModal();
@@ -339,7 +361,15 @@
     e.preventDefault();
     var f = e.target, d = G.lireForm(f), r;
     if (!d.nom || !d.prenom) { $("#pat-form-err", el).textContent = "Nom et prénom obligatoires."; return; }
-    if (d.date_naissance && d.date_naissance > G.today()) { $("#pat-form-err", el).textContent = "Date de naissance dans le futur."; return; }
+    var age = d.age_valeur === null ? null : Number(d.age_valeur) * (d.age_unite === "ans" ? 12 : 1);
+    if (age !== null && (!Number.isInteger(age) || age < 0 || age > 1560)) {
+      $("#pat-form-err", el).textContent = "Saisissez un âge entier compris entre 0 et 130 ans (1 560 mois).";
+      return;
+    }
+    // Une modification d’identité seule conserve le calcul à partir de la date historique.
+    if (f.dataset.ageHistorique !== d.age_valeur + ":" + d.age_unite) d.age_mois = age;
+    delete d.age_valeur;
+    delete d.age_unite;
     if (f.dataset.id) r = await G.db.from("patients").update(d).eq("id", f.dataset.id).select().single();
     else r = await G.db.from("patients").insert(d).select().single();
     if (r.error) { $("#pat-form-err", el).textContent = G.errMsg(r.error); return; }
@@ -393,12 +423,13 @@
         '<div><span class="mono muted">' + G.numDossier(p.numero) + '</span>' +
           '<h2>' + esc(p.prenom) + ' ' + esc(p.nom) + '</h2>' +
           '<p class="muted">' + [p.sexe === "F" ? "Femme" : p.sexe === "M" ? "Homme" : "",
-            p.date_naissance ? G.ageTexte(p.date_naissance) + " (né(e) le " + G.fmtDate(p.date_naissance) + ")" : ""]
+            agePatient(p)]
             .filter(Boolean).join(" · ") + '</p></div>' +
         '<div class="actions">' +
           (G.encaisser ? '<button class="btn btn--small" id="pat-pay">Encaisser</button>' : "") +
           (G.soignant() ? '<button class="btn btn--small btn--ghost" id="pat-imagerie">Imagerie</button>' : '') +
-          '<button class="btn btn--small btn--ghost" id="pat-edit">Modifier</button>' +
+          '<button type="button" class="btn btn--small btn--ghost" id="pat-edit">Modifier le patient</button>' +
+          (G.peut("admin") ? '<button type="button" class="btn btn--small btn--danger" id="pat-delete">Supprimer le dossier</button>' : '') +
         '</div>' +
         '<div class="kv-grid">' +
           info("Téléphone", p.telephone) + info("Adresse", p.adresse) +
@@ -446,6 +477,8 @@
     fiche.innerHTML = html;
     $("#pat-back", fiche).addEventListener("click", retourListe);
     $("#pat-edit", fiche).addEventListener("click", function () { ouvrirFormPatient(patient); });
+    var supprimer = $("#pat-delete", fiche);
+    if (supprimer) supprimer.addEventListener("click", function () { supprimerPatient(p, supprimer); });
     var imagerie = $("#pat-imagerie", fiche);
     if (imagerie) imagerie.addEventListener("click", function () {
       G.ouvrir("imagerie", { id: p.id, prenom: p.prenom, nom: p.nom });
@@ -495,9 +528,18 @@
     $("#dlg-consult", el).showModal();
   }
 
+  function fmtTension(c) {
+    if (c.tension_sys == null && c.tension_dia == null) return "";
+    var formater = function (valeur) {
+      return valeur == null ? "—" : String(valeur / 10).replace(".", ",");
+    };
+    return formater(c.tension_sys) + "/" + formater(c.tension_dia);
+  }
+
   function fmtConst(c) {
     var parts = [];
-    if (c.tension_sys && c.tension_dia) parts.push("TA " + c.tension_sys + "/" + c.tension_dia);
+    var tension = fmtTension(c);
+    if (tension) parts.push("TA " + tension);
     if (c.temperature) parts.push(c.temperature + " °C");
     if (c.pouls) parts.push(c.pouls + " bpm");
     if (c.poids) parts.push(c.poids + " kg");
@@ -575,6 +617,39 @@
     }
   }
 
+  async function supprimerPatient(dossier, bouton) {
+    if (!G.peut("admin") || bouton.disabled) return;
+    var raisonRecu = "Ce dossier contient des reçus protégés. La suppression du dossier est indisponible.";
+    if (dossier._paiements.length) { G.toast(raisonRecu, true); return; }
+    var confirme = window.confirm(
+      "Supprimer définitivement le dossier " + G.numDossier(dossier.numero) + " de " +
+      dossier.prenom + " " + dossier.nom + " ?\n\n" +
+      "Les informations médicales, consultations, constantes, ordonnances et examens d’imagerie liés seront supprimés. " +
+      "Les rendez-vous seront conservés sans lien avec ce dossier."
+    );
+    if (!confirme) return;
+    bouton.disabled = true;
+    try {
+      var resultat = await G.db.from("patients").delete().eq("id", dossier.id).select("id").maybeSingle();
+      if (!bouton.isConnected) return;
+      if (resultat.error) throw resultat.error;
+      if (!resultat.data) {
+        G.toast("Suppression non confirmée. Actualisez la liste et vérifiez vos droits.", true);
+        return;
+      }
+      if (patient && patient.id === dossier.id) retourListe();
+      G.toast("Dossier patient supprimé.");
+    } catch (erreur) {
+      if (bouton.isConnected) {
+        var recuProtege = /reçu est déjà annulé|annulation avec motif est autorisée|reçu ne peut pas être modifié/i
+          .test(erreur.message || "");
+        G.toast(recuProtege ? raisonRecu : G.errMsg(erreur), true);
+      }
+    } finally {
+      bouton.disabled = false;
+    }
+  }
+
   function retourListe() {
     patient = null;
     $("#pat-fiche", el).classList.add("hidden");
@@ -599,9 +674,11 @@
     var c = {}, rempli = false;
     CONST_CHAMPS.forEach(function (k) {
       var v = d[prefix + k];
-      if (v != null) { c[k] = Number(v); rempli = true; }
+      if (v == null) return;
+      // La saisie est en cmHg. Le stockage et les seuils restent en mmHg.
+      c[k] = k === "tension_sys" || k === "tension_dia" ? Math.round(Number(v) * 10) : Number(v);
+      rempli = true;
     });
-    if ((c.tension_sys == null) !== (c.tension_dia == null)) return { erreur: "Indiquez les deux valeurs de la tension." };
     return rempli ? c : null;
   }
 
@@ -609,8 +686,12 @@
     e.preventDefault();
     var d = G.lireForm(e.target);
     var c = extraireConstantes(d, "");
-    if (!c) { $("#const-form-err", el).textContent = "Saisissez au moins une mesure."; return; }
-    if (c.erreur) { $("#const-form-err", el).textContent = c.erreur; return; }
+    if (!c && !d.note) {
+      $("#dlg-const", el).close();
+      G.toast("Aucune constante ni note saisie.");
+      return;
+    }
+    c = c || {};
     c.patient_id = patient.id;
     c.note = d.note;
     var r = await G.db.from("constantes").insert(c);
@@ -625,7 +706,6 @@
     var f = e.target, d = G.lireForm(f), err = $("#consult-form-err", el);
     if (!d.motif) { err.textContent = "Le motif est obligatoire."; return; }
     var cst = extraireConstantes(d, "c_");
-    if (cst && cst.erreur) { err.textContent = cst.erreur; return; }
     var champs = { motif: d.motif, examen: d.examen, diagnostic: d.diagnostic, traitement: d.traitement, notes: d.notes };
     var r;
     if (f.dataset.id) {
