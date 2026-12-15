@@ -73,7 +73,7 @@
       '</form></dialog>' +
       // ----- Dialogue constantes -----
       '<dialog id="dlg-const"><form class="form" id="form-const" method="dialog">' +
-        '<h2>Prise de constantes</h2>' + constantesHtml("") +
+        '<h2>Prise de constantes</h2><p class="small-muted">Tous les champs sont facultatifs.</p>' + constantesHtml("") +
         '<label>Note<input name="note"></label>' +
         '<p class="form__error" role="alert" id="const-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
@@ -82,7 +82,7 @@
       '<dialog id="dlg-consult" class="dialog--large"><form class="form" id="form-consult" method="dialog">' +
         '<h2 id="consult-title">Nouvelle consultation</h2>' +
         '<label>Motif *<input name="motif" required placeholder="Ex : fièvre depuis 3 jours"></label>' +
-        '<details class="consult-const"><summary>Constantes (facultatif)</summary>' + constantesHtml("c_") + '</details>' +
+        '<details class="consult-const"><summary>Constantes (facultatives)</summary>' + constantesHtml("c_") + '</details>' +
         '<label>Examen clinique<textarea name="examen" rows="3"></textarea></label>' +
         '<label>Diagnostic<textarea name="diagnostic" rows="2"></textarea></label>' +
         '<label>Traitement / prescription<textarea name="traitement" rows="3"></textarea></label>' +
@@ -276,7 +276,7 @@
       '<div class="champs">' + champ("Prénom", p.prenom) + champ("Age", agePatient(p)) +
         champ("Poids", poids ? poids + " kg" : "") + '</div>' +
       '<div class="champs champs2">' + champ("Nom", p.nom) + champ("Sexe", p.sexe || "") +
-        champ("TA", k.tension_sys && k.tension_dia ? k.tension_sys + "/" + k.tension_dia : "") +
+        champ("TA", fmtTension(k)) +
         champ("T°", k.temperature ? k.temperature + "°" : "") + '</div>' +
       '<hr class="trait"><hr class="trait2">' +
       '<h1><span>Ordonnance Médicale</span></h1>' +
@@ -528,9 +528,15 @@
     $("#dlg-consult", el).showModal();
   }
 
+  function fmtTension(c) {
+    if (c.tension_sys == null && c.tension_dia == null) return "";
+    return (c.tension_sys ?? "—") + "/" + (c.tension_dia ?? "—");
+  }
+
   function fmtConst(c) {
     var parts = [];
-    if (c.tension_sys && c.tension_dia) parts.push("TA " + c.tension_sys + "/" + c.tension_dia);
+    var tension = fmtTension(c);
+    if (tension) parts.push("TA " + tension);
     if (c.temperature) parts.push(c.temperature + " °C");
     if (c.pouls) parts.push(c.pouls + " bpm");
     if (c.poids) parts.push(c.poids + " kg");
@@ -667,7 +673,6 @@
       var v = d[prefix + k];
       if (v != null) { c[k] = Number(v); rempli = true; }
     });
-    if ((c.tension_sys == null) !== (c.tension_dia == null)) return { erreur: "Indiquez les deux valeurs de la tension." };
     return rempli ? c : null;
   }
 
@@ -675,8 +680,12 @@
     e.preventDefault();
     var d = G.lireForm(e.target);
     var c = extraireConstantes(d, "");
-    if (!c) { $("#const-form-err", el).textContent = "Saisissez au moins une mesure."; return; }
-    if (c.erreur) { $("#const-form-err", el).textContent = c.erreur; return; }
+    if (!c && !d.note) {
+      $("#dlg-const", el).close();
+      G.toast("Aucune constante ni note saisie.");
+      return;
+    }
+    c = c || {};
     c.patient_id = patient.id;
     c.note = d.note;
     var r = await G.db.from("constantes").insert(c);
@@ -691,7 +700,6 @@
     var f = e.target, d = G.lireForm(f), err = $("#consult-form-err", el);
     if (!d.motif) { err.textContent = "Le motif est obligatoire."; return; }
     var cst = extraireConstantes(d, "c_");
-    if (cst && cst.erreur) { err.textContent = cst.erreur; return; }
     var champs = { motif: d.motif, examen: d.examen, diagnostic: d.diagnostic, traitement: d.traitement, notes: d.notes };
     var r;
     if (f.dataset.id) {

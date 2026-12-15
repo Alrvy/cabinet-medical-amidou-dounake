@@ -10,6 +10,8 @@
   const lignes = [{ medicament: "Produit fictif", posologie: "Texte de démonstration" }];
   const data = {
     patients: [patient],
+    constantes: [],
+    consultations: [],
     examens_imagerie: [
       { id: "radio-1", patient_id: id, patients: patient, type_examen: "radiographie", libelle: "Radiographie fictive", statut: "demande" },
       { id: "echo-1", patient_id: id, patients: patient, type_examen: "echographie", libelle: "Échographie fictive", statut: "demande" }
@@ -53,6 +55,14 @@
             if (write?.method === "update") rows.filter(correspond).forEach(row => Object.assign(row, write.values));
             const resultats = rows.filter(correspond);
             return resolve({ data: single ? resultats[0] : resultats });
+          }
+          if (table === "constantes" || table === "consultations") {
+            if (write?.method === "insert") {
+              const row = { id: table + "-" + rows.length, pris_le: today, date: today, ...write.values };
+              rows.push(row);
+              return resolve({ data: row });
+            }
+            return resolve({ data: rows.filter(row => row.patient_id === filtres.patient_id) });
           }
           if (table === "patients") {
             if (write?.method === "insert") {
