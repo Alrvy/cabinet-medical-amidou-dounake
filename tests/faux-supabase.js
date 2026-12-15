@@ -54,6 +54,15 @@
             const resultats = rows.filter(correspond);
             return resolve({ data: single ? resultats[0] : resultats });
           }
+          if (table === "patients") {
+            if (write?.method === "insert") {
+              const numero = rows.length + 1;
+              const dossier = { ...write.values, id: "patient-" + numero, numero, cree_le: today };
+              rows.push(dossier);
+              return resolve({ data: dossier });
+            }
+            if (filtres.id) return resolve({ data: rows.find(dossier => dossier.id === filtres.id) });
+          }
           if (write) return resolve({ error: { message: "Failed to fetch" } });
           resolve({ data: single ? rows[0] || null : rows, count: rows.length });
         }

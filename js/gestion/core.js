@@ -265,7 +265,7 @@
       G.$$("dialog", sec).forEach(function (dialogue) {
         var titre = dialogue.querySelector("h2");
         if (!titre) return;
-        titre.id = dialogue.id + "-titre";
+        if (!titre.id) titre.id = dialogue.id + "-titre";
         dialogue.setAttribute("aria-labelledby", titre.id);
       });
     });

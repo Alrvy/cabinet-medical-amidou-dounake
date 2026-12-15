@@ -255,6 +255,19 @@ def management(browser):
                 assert printing(tab, "[data-print-recu]", "logo", tmp + "/recu.pdf") == 1
         if role == "secretaire":
             assert not set(tab.evaluate("window.fixtureTables")) & {"patients_medical", "constantes", "consultations", "ordonnances"}
+        tab.click("#pat-back")
+        tab.click("#pat-add")
+        formulaire = tab.get_by_role("dialog", name="Nouveau patient")
+        expect(formulaire).to_be_visible()
+        formulaire.get_by_label("Prénom").fill("Mina")
+        formulaire.locator('[name="nom"]').fill("Dossier fictif")
+        formulaire.get_by_role("button", name="Enregistrer").click()
+        expect(formulaire).to_be_hidden()
+        expect(tab.locator("#pat-fiche h2")).to_have_text("Mina Dossier fictif")
+        tab.click("#pat-edit")
+        modification = tab.get_by_role("dialog", name="Modifier le patient")
+        expect(modification.get_by_label("Prénom")).to_have_value("Mina")
+        modification.get_by_role("button", name="Annuler").click()
         tab.evaluate("window.fixtureExpire()")
         expect(tab.locator("#login-form")).to_be_visible()
         assert tab.locator("#views section").count() == 0
