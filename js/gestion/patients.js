@@ -29,7 +29,7 @@
       '<div id="pat-liste">' +
         '<div class="toolbar">' +
           '<input type="search" id="pat-search" aria-label="Rechercher un patient" placeholder="Rechercher : nom, prénom, téléphone ou n° de dossier…">' +
-          '<button class="btn btn--small" id="pat-add">+ Nouveau patient</button>' +
+          '<button type="button" class="btn btn--small" id="pat-add">+ Nouveau patient</button>' +
         '</div>' +
         '<div class="table-wrap"><table class="stock-table">' +
           '<thead><tr><th>N°</th><th>Nom</th><th>Sexe / âge</th><th>Téléphone</th><th>Enregistré le</th></tr></thead>' +
@@ -326,12 +326,13 @@
 
   // ---------------- Formulaire identité ----------------
   function ouvrirFormPatient(p, prerempli) {
-    var f = $("#form-patient", el);
-    $("#pat-form-title", el).textContent = p ? "Modifier le patient" : "Nouveau patient";
+    var dialogue = $("#dlg-patient", el);
+    var f = $("#form-patient", dialogue);
+    $("h2", dialogue).textContent = p ? "Modifier le patient" : "Nouveau patient";
     G.remplirForm(f, p || prerempli || null);
     f.dataset.id = p ? p.id : "";
     $("#pat-form-err", el).textContent = "";
-    $("#dlg-patient", el).showModal();
+    dialogue.showModal();
   }
 
   async function enregistrerPatient(e) {
