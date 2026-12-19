@@ -28,7 +28,19 @@
     lignes.push(...Array.from({ length: 30 }, (_, i) => ({ medicament: "Élément fictif " + (i + 1), posologie: "Description fictive ".repeat(5) })));
   };
   window.supabase = { createClient: () => ({
+    functions: {
+      invoke: async (name, { body }) => {
+        window.fixtureInvitation = { name, body };
+        return cfg.refusInvitation ? { error: { message: "Envoi indisponible." } } : { data: { ok: true } };
+      }
+    },
     auth: {
+      setSession: async ({ access_token }) => access_token === "fictif"
+        ? { data: { session: { user: { id } } } } : { error: { message: "Lien expiré." } },
+      updateUser: async ({ password }) => {
+        window.fixtureMotDePasseModifie = password === "nouveau-fictif";
+        return { data: { user: { id } } };
+      },
       onAuthStateChange: callback => { authChange = callback; },
       getSession: async () => ({ data: { session: session ? { user: { id } } : null } }),
       signInWithPassword: async ({ password }) => {

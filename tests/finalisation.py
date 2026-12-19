@@ -254,8 +254,22 @@ def management(browser):
             expect(tab.locator(".droits")).to_be_visible()
             tab.click("#usr-comptes")
             tab.click("#usr-add")
-            expect(tab.locator("#dlg-usr")).to_be_visible()
-            tab.keyboard.press("Escape")
+            invitation = tab.get_by_role("dialog", name="Inviter un utilisateur")
+            expect(invitation).to_be_visible()
+            expect(invitation.locator('[name="password"]')).to_have_count(0)
+            invitation.locator('[name="nom"]').fill("Personnel fictif")
+            invitation.locator('[name="email"]').fill("personnel@example.invalid")
+            tab.evaluate("window.fixture.refusInvitation = true")
+            invitation.get_by_role("button", name="Envoyer l’invitation").click()
+            expect(invitation.get_by_role("alert")).to_have_text("Envoi indisponible.")
+            expect(invitation.locator('[name="email"]')).to_have_value("personnel@example.invalid")
+            tab.evaluate("window.fixture.refusInvitation = false")
+            invitation.get_by_role("button", name="Envoyer l’invitation").click()
+            expect(invitation).to_be_hidden()
+            assert tab.evaluate("window.fixtureInvitation") == {
+                "name": "gerer-utilisateurs",
+                "body": {"action": "inviter", "nom": "Personnel fictif", "email": "personnel@example.invalid", "role": "secretaire"},
+            }
         module(tab, "patients")
         tab.locator(".fiche-link").click()
         expect(tab.locator("#pat-fiche .fiche-head h2")).to_have_text("Camille Exemple <test>")
@@ -429,11 +443,33 @@ def theme(browser):
     print("Thème sombre, préférence système, mémorisation et bascule dans la gestion : OK")
 
 
+def invitation(browser):
+    tab, _ = page(browser, role="secretaire", signedOut=True)
+    tab.goto(URL + "/invitation.html#type=invite&access_token=expire&refresh_token=fictif")
+    expect(tab.locator("#invitation-etat")).to_contain_text("expiré")
+    expect(tab.locator("#invitation-form")).to_be_hidden()
+    tab.goto(URL + "/invitation.html?test=valide#type=invite&access_token=fictif&refresh_token=fictif")
+    formulaire = tab.locator("#invitation-form")
+    expect(formulaire).to_be_visible()
+    assert "#" not in tab.url
+    formulaire.locator('[name="password"]').fill("nouveau-fictif")
+    formulaire.locator('[name="confirmation"]').fill("different-fictif")
+    formulaire.get_by_role("button").click()
+    expect(formulaire.get_by_role("alert")).to_contain_text("identiques")
+    formulaire.locator('[name="confirmation"]').fill("nouveau-fictif")
+    formulaire.get_by_role("button").click()
+    expect(tab.locator("#invitation-etat")).to_contain_text("Mot de passe enregistré")
+    assert tab.evaluate("window.fixtureMotDePasseModifie")
+    tab.context.close()
+    print("Invitation : lien expiré, confirmation et choix du mot de passe validés en simulation.")
+
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH", "/usr/bin/chromium"))
     public(browser)
     login(browser)
     management(browser)
     theme(browser)
+    invitation(browser)
     assert not errors, errors
     print("Aucune exception JavaScript dans les parcours testés.")
