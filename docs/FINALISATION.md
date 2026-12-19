@@ -41,6 +41,19 @@ Recette réussie avec Playwright et Chromium 156 sous Linux.
 - [Gestion sur mobile](captures/gestion-mobile.png)
 - [Gestion sur ordinateur](captures/gestion-desktop.png)
 
+## Refonte de l’espace de gestion
+
+La connexion utilise l’identité du cabinet. Le menu latéral se replie sur ordinateur et s’ouvre en panneau sur téléphone. Le dossier patient, la caisse et les utilisateurs présentent leurs sections par onglets. Le bouton soleil ou lune de la connexion ou de la gestion permet de choisir le thème. Le navigateur mémorise ce choix localement.
+
+La suite Playwright couvre les quatre rôles sur ordinateur et téléphone simulé. Elle vérifie notamment les onglets au clavier, la fermeture du menu mobile, la recherche et la création d’un dossier fictif, les rendez-vous, l’imagerie, l’ouverture du formulaire de caisse et la préférence de thème. L’ordonnance et le reçu de référence ont été exportés en A5 avant et après la refonte. Le texte extrait et les pixels rendus à 150 ppp sont identiques en thème clair et en thème sombre.
+
+- [Connexion sur ordinateur](captures/connexion-desktop.png)
+- [Dossier patient sur ordinateur](captures/fiche-patient-desktop.png)
+- [Dossier patient sur téléphone](captures/fiche-patient-mobile.png)
+- [Menu ouvert sur téléphone](captures/menu-mobile.png)
+- [Caisse en mode sombre sur ordinateur](captures/gestion-sombre-desktop.png)
+- [Imagerie en mode sombre sur téléphone](captures/gestion-sombre-mobile.png)
+
 ## Impression de l’ordonnance A5
 
 1. Dans le dossier, ouvrir l’ordonnance puis choisir **Imprimer**. Autoriser la fenêtre d’impression pour cette page si le navigateur la bloque.

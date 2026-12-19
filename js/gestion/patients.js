@@ -3,6 +3,7 @@
   "use strict";
   var G = window.G, $ = G.$, esc = G.esc;
   var el, patient = null, rdvALier = null;
+  var ongletFiche = "identite";
 
   var CONST_CHAMPS = ["tension_sys", "tension_dia", "temperature", "pouls", "poids", "taille", "saturation", "glycemie"];
 
@@ -384,6 +385,7 @@
 
   // ---------------- Fiche ----------------
   async function ouvrirFiche(id) {
+    if (!patient || patient.id !== id) ongletFiche = "identite";
     $("#pat-liste", el).classList.add("hidden");
     var fiche = $("#pat-fiche", el);
     fiche.classList.remove("hidden");
@@ -427,21 +429,23 @@
             .filter(Boolean).join(" · ") + '</p></div>' +
         '<div class="actions">' +
           (G.encaisser ? '<button class="btn btn--small" id="pat-pay">Encaisser</button>' : "") +
-          (G.soignant() ? '<button class="btn btn--small btn--ghost" id="pat-imagerie">Imagerie</button>' : '') +
           '<button type="button" class="btn btn--small btn--ghost" id="pat-edit">Modifier le patient</button>' +
           (G.peut("admin") ? '<button type="button" class="btn btn--small btn--danger" id="pat-delete">Supprimer le dossier</button>' : '') +
         '</div>' +
-        '<div class="kv-grid">' +
+        (G.soignant() && m.allergies ? '<p class="alert-allergie">⚠️ Allergies : ' + esc(m.allergies) + '</p>' : "") +
+      '</div>' +
+      '<div class="sections-tabs" role="tablist" aria-label="Sections du dossier"></div>' +
+      '<section class="card-box" data-section-onglet="identite" data-label="Identité">' +
+        '<h3>Coordonnées</h3><div class="kv-grid">' +
           info("Téléphone", p.telephone) + info("Adresse", p.adresse) +
           info("Profession", p.profession) + info("Personne à prévenir", p.contact_urgence) +
         '</div>' +
-      '</div>';
+      '</section>';
 
     if (G.soignant()) {
       html += '' +
-        '<div class="card-box">' +
+        '<div class="card-box" data-section-onglet="medical" data-label="Informations médicales">' +
           '<div class="card-box__head"><h3>Informations médicales</h3><button class="btn btn--small btn--ghost" id="med-edit">Modifier</button></div>' +
-          (m.allergies ? '<p class="alert-allergie">⚠️ Allergies : ' + esc(m.allergies) + '</p>' : "") +
           '<div class="kv-grid">' +
             info("Groupe sanguin", m.groupe_sanguin) + info("Antécédents", m.antecedents) +
             info("Traitements en cours", m.traitements_en_cours) +
@@ -449,41 +453,40 @@
           (!m.groupe_sanguin && !m.allergies && !m.antecedents && !m.traitements_en_cours ? '<p class="small-muted">Aucune information renseignée.</p>' : "") +
         '</div>' +
 
-        '<div class="card-box">' +
+        '<div class="card-box" data-section-onglet="constantes" data-label="Constantes">' +
           '<div class="card-box__head"><h3>Constantes</h3><button class="btn btn--small" id="const-add">+ Prendre les constantes</button></div>' +
           renderConstantes(p._constantes) +
         '</div>' +
 
-        '<div class="card-box">' +
+        '<div class="card-box" data-section-onglet="consultations" data-label="Consultations">' +
           '<div class="card-box__head"><h3>Consultations (' + p._consultations.length + ')</h3>' +
             (G.peut("admin", "medecin") ? '<button class="btn btn--small" id="consult-add">+ Nouvelle consultation</button>' : "") +
           '</div>' +
           renderConsultations(p._consultations) +
         '</div>' +
 
-        '<div class="card-box">' +
+        '<div class="card-box" data-section-onglet="ordonnances" data-label="Ordonnances">' +
           '<div class="card-box__head"><h3>Ordonnances (' + p._ordonnances.length + ')</h3>' +
             (G.peut("admin", "medecin") ? '<button class="btn btn--small" id="ordo-add">+ Nouvelle ordonnance</button>' : "") +
           '</div>' +
           renderOrdonnances(p._ordonnances) +
-        '</div>';
+        '</div>' + '<div data-section-onglet="imagerie" data-label="Imagerie"></div>';
     }
 
     if (G.peut("admin", "medecin", "secretaire")) {
-      html += '<div class="card-box"><div class="card-box__head"><h3>Paiements</h3></div>' + renderPaiements(p._paiements) + '</div>';
+      html += '<div class="card-box" data-section-onglet="paiements" data-label="Paiements"><div class="card-box__head"><h3>Paiements</h3></div>' + renderPaiements(p._paiements) + '</div>';
     }
 
     var fiche = $("#pat-fiche", el);
     fiche.innerHTML = html;
+    G.onglets(fiche, "pat", ongletFiche, function (cle, panneau) {
+      ongletFiche = cle;
+      if (cle === "imagerie" && !panneau.firstElementChild) G.afficherImagerie(panneau, p);
+    });
     $("#pat-back", fiche).addEventListener("click", retourListe);
     $("#pat-edit", fiche).addEventListener("click", function () { ouvrirFormPatient(patient); });
     var supprimer = $("#pat-delete", fiche);
     if (supprimer) supprimer.addEventListener("click", function () { supprimerPatient(p, supprimer); });
-    var imagerie = $("#pat-imagerie", fiche);
-    if (imagerie) imagerie.addEventListener("click", function () {
-      G.ouvrir("imagerie", { id: p.id, prenom: p.prenom, nom: p.nom });
-      G.$("#module-title").focus();
-    });
     var pay = $("#pat-pay", fiche);
     if (pay) pay.addEventListener("click", function () {
       G.encaisser({ patient_id: patient.id, patient_nom: patient.prenom + " " + patient.nom, apres: function () { ouvrirFiche(patient.id); } });
@@ -731,6 +734,7 @@
   function show(arg) {
     if (typeof arg === "string") { ouvrirFiche(arg); return; }
     if (!patient) chargerListe();
+    else if (!arg && ongletFiche === "imagerie") $("#pat-imagerie", el)?.click();
     if (arg && arg.nouveau) {
       rdvALier = arg.rdvId || null;
       if (patient) retourListe();

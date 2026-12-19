@@ -168,23 +168,108 @@
 
   G.module = function (m) { G.modules.push(m); };
 
+  var app = G.$("#app");
   var menu = G.$("#module-menu");
+  var sidebar = G.$("#gestion-sidebar");
   var navigation = G.$("#tabs");
+  var fondMenu = G.$("#menu-scrim");
+  var espace = G.$(".workspace", app);
+  var mobile = matchMedia("(max-width: 900px)");
+  var replier = G.$("#menu-collapse");
+
   function afficherMenu(ouvert) {
-    navigation.classList.toggle("is-open", ouvert);
+    sidebar.classList.toggle("is-open", ouvert);
     menu.setAttribute("aria-expanded", String(ouvert));
+    fondMenu.hidden = !ouvert;
+    espace.inert = ouvert;
+  }
+  function fermerMenu() {
+    afficherMenu(false);
+    menu.focus();
   }
   menu.addEventListener("click", function () {
-    var ouvert = !navigation.classList.contains("is-open");
-    afficherMenu(ouvert);
-    if (ouvert) navigation.querySelector('[aria-current="page"]')?.focus();
+    afficherMenu(true);
+    (navigation.querySelector('[aria-current="page"]') || G.$("#menu-close")).focus();
   });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && navigation.classList.contains("is-open") && !document.querySelector("dialog[open]")) {
+  G.$("#menu-close").addEventListener("click", fermerMenu);
+  fondMenu.addEventListener("click", fermerMenu);
+  mobile.addEventListener("change", function () {
+    if (sidebar.classList.contains("is-open")) {
       afficherMenu(false);
-      menu.focus();
+      (mobile.matches ? menu : replier).focus();
     }
   });
+  replier.addEventListener("click", function () {
+    var reduit = app.classList.toggle("sidebar-collapsed");
+    replier.setAttribute("aria-expanded", String(!reduit));
+    replier.setAttribute("aria-label", reduit ? "Développer le menu" : "Réduire le menu");
+  });
+  sidebar.addEventListener("keydown", function (e) {
+    if (!sidebar.classList.contains("is-open")) return;
+    if (e.key === "Escape") { fermerMenu(); return; }
+    if (e.key !== "Tab") return;
+    var controles = G.$$("button, a", sidebar);
+    var limite = e.shiftKey ? controles[0] : controles[controles.length - 1];
+    if (document.activeElement !== limite) return;
+    e.preventDefault();
+    (e.shiftKey ? controles[controles.length - 1] : controles[0]).focus();
+  });
+
+  var icones = {
+    patients: '<circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+    imagerie: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6 13h3l2-4 3 7 2-3h2"/>',
+    rdv: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3"/>',
+    caisse: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-14 5h3"/>',
+    stock: '<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10m-4.5-16 9 4"/>',
+    utilisateurs: '<circle cx="9" cy="7" r="3"/><path d="M2 21v-2a7 7 0 0 1 14 0v2m2-7a5 5 0 0 1 4 5v2m-5-17a3 3 0 0 1 0 6"/>'
+  };
+
+  G.onglets = function (conteneur, prefixe, selection, apres) {
+    var barre = G.$(".sections-tabs", conteneur);
+    var panneaux = G.$$("[data-section-onglet]", conteneur);
+    var boutons = panneaux.map(function (panneau) {
+      var cle = panneau.dataset.sectionOnglet;
+      var bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.id = prefixe + "-" + cle;
+      bouton.textContent = panneau.dataset.label;
+      bouton.setAttribute("role", "tab");
+      panneau.id = prefixe + "-panel-" + cle;
+      panneau.setAttribute("role", "tabpanel");
+      panneau.setAttribute("aria-labelledby", bouton.id);
+      bouton.setAttribute("aria-controls", panneau.id);
+      bouton.addEventListener("click", function () { activer(cle); });
+      barre.appendChild(bouton);
+      return bouton;
+    });
+
+    function activer(cle) {
+      panneaux.forEach(function (panneau, index) {
+        var actif = panneau.dataset.sectionOnglet === cle;
+        panneau.hidden = !actif;
+        boutons[index].tabIndex = actif ? 0 : -1;
+        boutons[index].setAttribute("aria-selected", String(actif));
+        if (actif && apres) apres(cle, panneau);
+      });
+    }
+
+    barre.addEventListener("keydown", function (event) {
+      var index = boutons.indexOf(event.target);
+      if (index === -1) return;
+      switch (event.key) {
+        case "ArrowRight": index = (index + 1) % boutons.length; break;
+        case "ArrowLeft": index = (index + boutons.length - 1) % boutons.length; break;
+        case "Home": index = 0; break;
+        case "End": index = boutons.length - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      activer(panneaux[index].dataset.sectionOnglet);
+      boutons[index].focus();
+    });
+    var initial = panneaux.find(function (panneau) { return panneau.dataset.sectionOnglet === selection; }) || panneaux[0];
+    activer(initial.dataset.sectionOnglet);
+  };
 
   // Les tableaux conservent leurs cellules et leurs contrôles dans la présentation mobile.
   function etiqueter(table) {
@@ -228,7 +313,7 @@
     var m = G.modules.find(function (x) { return x.id === id; });
     if (!m || !m.el || m.roles.indexOf(G.moi.role) === -1) return;
     G.$("#module-title").textContent = m.label;
-    menu.querySelector("span").textContent = m.label;
+    afficherMenu(false);
     G.$$(".tab", navigation).forEach(function (t) {
       var actif = t.dataset.tab === id;
       t.classList.toggle("is-active", actif);
@@ -249,7 +334,10 @@
     visibles.forEach(function (m) {
       var b = document.createElement("button");
       b.className = "tab"; b.dataset.tab = m.id; b.setAttribute("aria-controls", "view-" + m.id);
-      b.innerHTML = G.esc(m.label) + ' <span class="tab__count" id="count-' + m.id + '"></span>';
+      b.setAttribute("aria-label", m.label);
+      b.title = m.label;
+      b.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">' +
+        icones[m.id] + '</svg><span class="tab__label">' + G.esc(m.label) + '</span><span class="tab__count" id="count-' + m.id + '"></span>';
       b.addEventListener("click", function () {
         G.ouvrir(m.id);
         afficherMenu(false);

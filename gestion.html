@@ -8,23 +8,10 @@
   <meta name="theme-color" content="#115e59">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/gestion.css">
+  <link rel="stylesheet" href="css/gestion.css?v=refonte-2">
+  <script src="js/gestion/theme.js"></script>
 </head>
 <body class="stock-page gestion-page">
-
-  <header class="header stock-header">
-    <div class="container header__inner">
-      <a href="index.html" class="logo">
-        <img src="img/logo-clair.svg" alt="" width="30" height="30">
-        <span>Cabinet Médical Amidou Dounake<br><strong>Gestion</strong></span>
-      </a>
-      <div class="user-box hidden" id="user-box">
-        <span id="user-name"></span>
-        <span class="role-badge" id="user-role"></span>
-        <button id="btn-logout" class="btn btn--small btn--ghost btn--light">Déconnexion</button>
-      </div>
-    </div>
-  </header>
 
   <!-- Configuration manquante -->
   <section id="no-config" class="lock container hidden">
@@ -34,15 +21,24 @@
 
   <!-- Connexion -->
   <section id="lock-screen" class="lock container hidden">
-    <img class="login-logo" src="img/logo.svg" alt="" width="48" height="60">
-    <h1>Connexion au cabinet</h1>
-    <p>Connectez-vous avec le compte fourni par l'administrateur.</p>
-    <form id="login-form" class="form">
-      <label>E-mail<input type="email" id="email" autocomplete="username" required></label>
-      <label>Mot de passe<input type="password" id="password" autocomplete="current-password" required></label>
-      <p class="form__error" id="login-error" role="alert"></p>
-      <button type="submit" class="btn" id="login-btn">Se connecter</button>
-    </form>
+    <div class="login-brand">
+      <a href="index.html" aria-label="Site du cabinet"><img src="img/logo-clair.svg" alt="" width="54" height="68"></a>
+      <p>Cabinet Médical<br>Amidou Dounake</p>
+    </div>
+    <div class="login-content">
+      <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Mode sombre" aria-pressed="false" title="Mode sombre">
+          <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/></svg>
+          <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+        </button>
+      <h1>Connexion au cabinet</h1>
+      <p>Connectez-vous avec le compte fourni par l’administrateur.</p>
+      <form id="login-form" class="form">
+        <label>E-mail<input type="email" id="email" autocomplete="username" required></label>
+        <label>Mot de passe<input type="password" id="password" autocomplete="current-password" required></label>
+        <p class="form__error" id="login-error" role="alert"></p>
+        <button type="submit" class="btn" id="login-btn">Se connecter</button>
+      </form>
+    </div>
   </section>
 
   <!-- Compte sans profil / désactivé -->
@@ -53,30 +49,56 @@
   </section>
 
   <!-- Application -->
-  <main id="app" class="container hidden">
-    <button type="button" class="btn btn--ghost" id="module-menu" aria-expanded="false" aria-controls="tabs">
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-      <span>Modules</span>
-    </button>
-    <nav class="tabs" id="tabs" aria-label="Modules du cabinet"></nav>
+  <div id="app" class="hidden">
+    <div class="menu-scrim" id="menu-scrim" hidden></div>
+    <aside id="gestion-sidebar" aria-label="Navigation du cabinet">
+      <div class="sidebar-head">
+        <a href="index.html" class="sidebar-brand" aria-label="Site du Cabinet Médical Amidou Dounake">
+          <img src="img/logo-clair.svg" width="32" height="40" alt="">
+          <span>Cabinet Médical<strong>Amidou Dounake</strong></span>
+        </a>
+        <button type="button" class="icon-btn" id="menu-close" aria-label="Fermer le menu">×</button>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="Modules du cabinet"></nav>
+    </aside>
     <div class="workspace">
-      <h1 id="module-title" tabindex="-1"></h1>
-      <p class="small-muted" id="sync-status" role="status"></p>
-      <div id="views"></div>
+      <header class="workspace-header">
+        <div class="workspace-heading">
+          <button type="button" class="icon-btn" id="module-menu" aria-expanded="false" aria-controls="gestion-sidebar" aria-label="Ouvrir le menu">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="menu-collapse" aria-expanded="true" aria-controls="gestion-sidebar" aria-label="Réduire le menu">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+          </button>
+          <h1 id="module-title" tabindex="-1"></h1>
+        </div>
+        <div class="user-box hidden" id="user-box">
+          <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Mode sombre" aria-pressed="false" title="Mode sombre">
+          <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/></svg>
+          <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+        </button>
+          <div><strong id="user-name"></strong><span class="role-badge" id="user-role"></span></div>
+          <button id="btn-logout" class="btn btn--small btn--ghost">Déconnexion</button>
+        </div>
+      </header>
+      <main class="workspace-content">
+        <p class="small-muted" id="sync-status" role="status"></p>
+        <div id="views"></div>
+      </main>
     </div>
-  </main>
+  </div>
 
   <div id="toast" class="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
-  <script src="js/gestion/core.js?v=patient-form-2"></script>
-  <script src="js/gestion/patients.js?v=patient-tension-1"></script>
-  <script src="js/gestion/imagerie.js"></script>
+  <script src="js/gestion/core.js?v=refonte-1"></script>
+  <script src="js/gestion/patients.js?v=refonte-1"></script>
+  <script src="js/gestion/imagerie.js?v=refonte-1"></script>
   <script src="js/gestion/rdv.js"></script>
-  <script src="js/gestion/caisse.js"></script>
+  <script src="js/gestion/caisse.js?v=refonte-1"></script>
   <script src="js/gestion/stock.js"></script>
-  <script src="js/gestion/utilisateurs.js"></script>
+  <script src="js/gestion/utilisateurs.js?v=refonte-1"></script>
   <script src="js/gestion/start.js"></script>
 </body>
 </html>

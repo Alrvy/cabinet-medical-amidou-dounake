@@ -7,8 +7,11 @@
 
   function init(root) {
     el = root;
+    var estAdmin = G.peut("admin");
     el.innerHTML = '' +
-      '<div class="toolbar">' +
+      (estAdmin ? '<div class="sections-tabs" role="tablist" aria-label="Sections de la caisse"></div>' +
+        '<section data-section-onglet="encaissements" data-label="Encaissements">' : "") +
+      '<div class="toolbar">'  +
         '<select id="cs-periode" aria-label="Période des encaissements"><option value="jour">Aujourd\'hui</option><option value="hier">Hier</option>' +
           '<option value="mois">Ce mois-ci</option><option value="mois_prec">Mois précédent</option><option value="date">Choisir une date…</option></select>' +
         '<input type="date" id="cs-date" aria-label="Date des encaissements" class="hidden">' +
@@ -18,8 +21,8 @@
       '<div class="kpis" id="cs-kpis"></div>' +
       '<div class="table-wrap"><table class="stock-table"><thead><tr><th>Reçu</th><th>Date</th><th>Patient</th><th>Détail</th><th>Mode</th><th class="r">Montant</th><th>Par</th><th></th></tr></thead>' +
         '<tbody id="cs-body"></tbody></table><p class="empty hidden" id="cs-empty">Aucun encaissement sur cette période.</p></div>' +
-      (G.peut("admin") ? '' +
-        '<div class="card-box"><div class="card-box__head"><h3>Tarifs des actes</h3><button class="btn btn--small btn--ghost" id="tf-add">+ Ajouter un acte</button></div>' +
+      (estAdmin ? '</section>' +
+        '<div class="card-box" data-section-onglet="tarifs" data-label="Tarifs des actes"><div class="card-box__head"><h3>Tarifs des actes</h3><button class="btn btn--small btn--ghost" id="tf-add">+ Ajouter un acte</button></div>' +
         '<p class="small-muted">Les prix servent de proposition à l\'encaissement ; ils restent modifiables au cas par cas.</p>' +
         '<div class="table-wrap table-wrap--flat"><table class="stock-table"><thead><tr><th>Acte</th><th>Prix (FCFA)</th><th>Actif</th><th></th></tr></thead><tbody id="tf-body"></tbody></table></div></div>' : "") +
 
@@ -62,6 +65,8 @@
         '<p class="form__error" role="alert" id="tarif-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>';
+
+    if (estAdmin) G.onglets(el, "cs");
 
     $("#cs-periode", el).addEventListener("change", function () {
       $("#cs-date", el).classList.toggle("hidden", this.value !== "date");
