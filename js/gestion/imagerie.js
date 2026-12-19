@@ -6,7 +6,7 @@
   var statuts = { demande: "Demandé", realise: "Réalisé", annule: "Annulé" };
   var badges = { demande: "badge--low", realise: "badge--ok", annule: "badge--out" };
   var taille = 25;
-  var el, patient, examens, page, requete = 0;
+  var el, registre, patient, examens, page, requete = 0;
   function modifier() { return G.peut("admin", "medecin"); }
 
   function options(choix) {
@@ -16,7 +16,9 @@
   }
 
   function init(root) {
-    el = root;
+    registre = root;
+    el = document.createElement("div");
+    registre.appendChild(el);
     el.innerHTML =
       '<div class="card-box imagerie-filtres">' +
         '<div class="card-box__head"><div><h2 id="imagerie-contexte">Tous les examens</h2>' +
@@ -50,7 +52,7 @@
       $(selecteur, el).addEventListener("change", function () { page = 0; charger(); });
     });
     $("#imagerie-retour", el).addEventListener("click", function () { G.ouvrir("patients", patient && patient.id); });
-    $("#imagerie-tous", el).addEventListener("click", function () { show(); });
+    $("#imagerie-tous", el).addEventListener("click", function () { G.ouvrir("imagerie"); });
     $("#imagerie-precedent", el).addEventListener("click", function () { page--; charger(); });
     $("#imagerie-suivant", el).addEventListener("click", function () { page++; charger(); });
     $("#imagerie-liste", el).addEventListener("click", function (event) {
@@ -171,9 +173,15 @@
   }
 
   function show(dossier) {
+    afficher(registre, dossier);
+  }
+
+  function afficher(conteneur, dossier) {
+    if (el.parentNode !== conteneur) conteneur.appendChild(el);
     patient = dossier || null;
     page = 0;
     $("#imagerie-contexte", el).textContent = patient ? nomPatient(patient) : "Tous les examens";
+    $("#imagerie-retour", el).hidden = conteneur !== registre;
     $("#imagerie-retour", el).textContent = patient ? "Retour au dossier" : "Dossiers patients";
     $("#imagerie-tous", el).classList.toggle("hidden", !patient);
     if (modifier()) $("#imagerie-ajout", el).classList.toggle("hidden", !patient);
@@ -181,6 +189,8 @@
     $("#imagerie-statut", el).value = "";
     charger();
   }
+
+  G.afficherImagerie = afficher;
 
   G.module({
     id: "imagerie",

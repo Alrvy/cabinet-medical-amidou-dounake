@@ -19,11 +19,13 @@
   function init(root) {
     el = root;
     el.innerHTML = '' +
-      '<div class="toolbar"><button class="btn btn--small" id="usr-add">+ Nouvel utilisateur</button>' +
-        '<button class="btn btn--small btn--ghost" id="usr-refresh">Actualiser</button></div>' +
+      '<div class="sections-tabs" role="tablist" aria-label="Sections des utilisateurs"></div>' +
+      '<section data-section-onglet="comptes" data-label="Comptes">' +
+      '<div class="toolbar"><button class="btn btn--small btn--ghost" id="usr-refresh">Actualiser</button>' +
+        '<button class="btn btn--small" id="usr-add">+ Nouvel utilisateur</button></div>'  +
       '<div class="table-wrap"><table class="stock-table"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead>' +
-        '<tbody id="usr-body"></tbody></table></div>' +
-      '<div class="card-box"><div class="card-box__head"><h3>Droits par rôle</h3></div>' +
+        '<tbody id="usr-body"></tbody></table></div></section>' +
+      '<div class="card-box" data-section-onglet="droits" data-label="Droits par rôle"><div class="card-box__head"><h3>Droits par rôle</h3></div>' +
         '<ul class="droits">' +
           '<li><strong>Administrateur</strong> : tout, y compris la gestion des comptes et le journal.</li>' +
           '<li><strong>Médecin</strong> : patients, dossier médical, consultations, ordonnances, constantes, caisse, stock, rendez-vous.</li>' +
@@ -31,7 +33,7 @@
           '<li><strong>Secrétaire</strong> : identité des patients, rendez-vous, caisse ; aucun accès au médical ni au stock.</li>' +
           '<li>Seul l\'administrateur peut annuler un reçu (avec motif) et modifier les tarifs.</li>' +
         '</ul></div>' +
-      '<div class="card-box"><div class="card-box__head"><h3>Journal d\'activité</h3>' +
+      '<div class="card-box" data-section-onglet="journal" data-label="Journal"><div class="card-box__head"><h3>Journal d\'activité</h3>' +
         '<button class="btn btn--small btn--ghost" id="jr-refresh">Actualiser</button></div>' +
         '<div class="table-wrap table-wrap--flat"><table class="stock-table"><thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Élément</th></tr></thead>' +
         '<tbody id="jr-body"></tbody></table></div></div>' +
@@ -53,6 +55,8 @@
         '<p class="form__error" role="alert" id="pwd-form-err"></p>' +
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>' +
       '</form></dialog>';
+
+    G.onglets(el, "usr");
 
     $("#usr-add", el).addEventListener("click", function () {
       var f = $("#form-usr", el);

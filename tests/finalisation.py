@@ -180,8 +180,11 @@ def imagerie(tab, role):
         dialog.locator('[name="statut"]').select_option("annule")
         dialog.get_by_role("button", name="Enregistrer").click()
         expect(examen.locator(".badge")).to_have_text("Annulé")
-    tab.click("#imagerie-retour")
-    expect(tab.locator("#pat-fiche h2")).to_have_text("Camille Exemple <test>")
+    module(tab, "imagerie")
+    tab.locator('#imagerie-liste [data-action="patient"]').first.click()
+    expect(tab.locator("#pat-panel-imagerie .imagerie-examen").first).to_be_visible()
+    tab.click("#pat-identite")
+    expect(tab.locator("#pat-fiche .fiche-head h2")).to_have_text("Camille Exemple <test>")
 
 
 def management(browser):
@@ -190,20 +193,37 @@ def management(browser):
         tab.goto(URL + "/gestion.html")
         expect(tab.locator("#app")).to_be_visible()
         assert tab.locator("#tabs button").evaluate_all("(buttons) => buttons.map(b => b.dataset.tab)") == modules
-        widths = WIDTHS if role == "admin" else (390,)
+        widths = WIDTHS if role == "admin" else (390, 1366)
         for width in widths:
             tab.set_viewport_size({"width": width, "height": 850})
             for name in modules:
                 module(tab, name)
         tab.set_viewport_size({"width": 1366, "height": 850})
         if role == "admin":
+            tab.click("#menu-collapse")
+            expect(tab.locator("#tabs .tab__label").first).to_be_hidden()
+            assert tab.locator("#tabs .tab svg").first.is_visible()
             module(tab, "caisse")
+            tab.click("#cs-tarifs")
+            expect(tab.locator("#tf-add")).to_be_visible()
+            expect(tab.locator("#cs-add")).to_be_hidden()
+            tab.click("#cs-encaissements")
+            tab.click("#cs-add")
+            expect(tab.locator("#dlg-pay")).to_be_visible()
+            tab.keyboard.press("Escape")
+            tab.click("#menu-collapse")
+            expect(tab.locator("#tabs .tab__label").first).to_be_visible()
             tab.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
             tab.screenshot(path=ROOT / "docs/captures/gestion-desktop.png", animations="disabled")
         tab.set_viewport_size({"width": 390, "height": 320})
         module(tab, "rdv")
         tab.set_viewport_size({"width": 390, "height": 850})
         if role == "admin":
+            tab.click("#module-menu")
+            expect(tab.locator("#gestion-sidebar")).to_be_visible()
+            tab.keyboard.press("Escape")
+            expect(tab.locator("#gestion-sidebar")).to_be_hidden()
+            expect(tab.locator("#module-menu")).to_be_focused()
             tab.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
             tab.screenshot(path=ROOT / "docs/captures/gestion-mobile.png", animations="disabled")
             tab.select_option("#rdv-filter", "tous")
@@ -228,13 +248,27 @@ def management(browser):
             expect(tab.locator("#dlg-history")).to_be_visible()
             tab.keyboard.press("Escape")
             module(tab, "utilisateurs")
+            tab.click("#usr-journal")
+            expect(tab.locator("#jr-refresh")).to_be_visible()
+            tab.click("#usr-droits")
+            expect(tab.locator(".droits")).to_be_visible()
+            tab.click("#usr-comptes")
             tab.click("#usr-add")
             expect(tab.locator("#dlg-usr")).to_be_visible()
             tab.keyboard.press("Escape")
         module(tab, "patients")
         tab.locator(".fiche-link").click()
-        expect(tab.locator("#pat-fiche h2")).to_have_text("Camille Exemple <test>")
+        expect(tab.locator("#pat-fiche .fiche-head h2")).to_have_text("Camille Exemple <test>")
         assert tab.locator("#pat-fiche test").count() == 0
+        if role == "secretaire":
+            assert tab.get_by_role("tab").all_text_contents() == ["Identité", "Paiements"]
+        else:
+            tab.locator("#pat-identite").focus()
+            tab.keyboard.press("ArrowRight")
+            expect(tab.locator("#pat-medical")).to_be_focused()
+            expect(tab.locator("#pat-panel-medical")).to_be_visible()
+            expect(tab.locator("#pat-panel-identite")).to_be_hidden()
+            tab.click("#pat-identite")
         tab.click("#pat-edit")
         ancien = tab.get_by_role("dialog", name="Modifier le patient")
         expect(ancien.locator('[name="age_valeur"]')).to_have_value(str(date.today().year - 2000))
@@ -242,6 +276,7 @@ def management(browser):
         ancien.get_by_role("button", name="Annuler").click()
         imagerie(tab, role)
         if role == "admin":
+            tab.click("#pat-constantes")
             tab.click("#const-add")
             constantes = tab.get_by_role("dialog", name="Prise de constantes")
             constantes.get_by_role("button", name="Enregistrer").click()
@@ -255,17 +290,19 @@ def management(browser):
             constantes.locator('[name="tension_sys"]').fill("11.5")
             constantes.get_by_role("button", name="Enregistrer").click()
             expect(tab.get_by_text("TA 11,5/—", exact=True)).to_be_visible()
+            tab.click("#pat-consultations")
             tab.click("#consult-add")
             consultation = tab.get_by_role("dialog", name="Nouvelle consultation")
             consultation.locator('[name="motif"]').fill("Consultation fictive sans constante")
             consultation.get_by_role("button", name="Enregistrer").click()
             expect(tab.get_by_text("Consultation fictive sans constante")).to_be_visible()
+            tab.click("#pat-consultations")
             tab.click("#consult-add")
             consultation.locator('[name="motif"]').fill("Consultation fictive avec tension partielle")
             consultation.locator('[name="c_tension_dia"]').fill("7")
             consultation.get_by_role("button", name="Enregistrer").click()
             expect(tab.get_by_text("Consultation fictive avec tension partielle")).to_be_visible()
-            expect(tab.get_by_text("TA —/7", exact=True)).to_be_visible()
+            expect(tab.locator("#pat-panel-consultations")).to_contain_text("TA —/7")
         if role == "admin":
             tab.click("#pat-back")
             tab.fill("#pat-search", "introuvable")
@@ -276,12 +313,14 @@ def management(browser):
             expect(tab.locator("#view-caisse.view-off #dlg-pay")).to_be_visible()
             tab.keyboard.press("Escape")
             with TemporaryDirectory() as tmp:
+                tab.click("#pat-ordonnances")
                 assert printing(tab, "[data-print-ordo]", "logo-ordonnance", tmp + "/ordonnance.pdf") == 1
                 tab.evaluate("window.fixtureLongue()")
                 assert printing(tab, "[data-print-ordo]", "logo-ordonnance", tmp + "/ordonnance-longue.pdf") > 1
                 text = subprocess.check_output(["pdftotext", tmp + "/ordonnance-longue.pdf", "-"], text=True)
                 assert "Élément fictif 30" in text
                 assert "Meilleure Santé" in text
+                tab.click("#pat-paiements")
                 assert printing(tab, "[data-print-recu]", "logo", tmp + "/recu.pdf") == 1
         if role == "secretaire":
             assert not set(tab.evaluate("window.fixtureTables")) & {"patients_medical", "constantes", "consultations", "ordonnances"}
@@ -298,7 +337,7 @@ def management(browser):
         formulaire.locator('[name="age_unite"]').select_option("mois")
         formulaire.get_by_role("button", name="Enregistrer").click()
         expect(formulaire).to_be_hidden()
-        expect(tab.locator("#pat-fiche h2")).to_have_text("Mina Dossier fictif")
+        expect(tab.locator("#pat-fiche .fiche-head h2")).to_have_text("Mina Dossier fictif")
         tab.click("#pat-edit")
         modification = tab.get_by_role("dialog", name="Modifier le patient")
         expect(modification.get_by_label("Prénom")).to_have_value("Mina")
@@ -306,13 +345,13 @@ def management(browser):
         expect(modification.locator('[name="age_unite"]')).to_have_value("mois")
         modification.get_by_label("Prénom").fill("Mina corrigée")
         modification.get_by_role("button", name="Enregistrer").click()
-        expect(tab.locator("#pat-fiche h2")).to_have_text("Mina corrigée Dossier fictif")
+        expect(tab.locator("#pat-fiche .fiche-head h2")).to_have_text("Mina corrigée Dossier fictif")
         expect(tab.locator(".fiche-head .muted").last).to_have_text("8 mois")
         supprimer = tab.locator("#pat-delete")
         if role == "admin":
             tab.once("dialog", lambda confirmation: confirmation.dismiss())
             supprimer.click()
-            expect(tab.locator("#pat-fiche h2")).to_have_text("Mina corrigée Dossier fictif")
+            expect(tab.locator("#pat-fiche .fiche-head h2")).to_have_text("Mina corrigée Dossier fictif")
             tab.evaluate("window.fixture.refusSuppression = true")
             tab.once("dialog", lambda confirmation: confirmation.accept())
             supprimer.click()
@@ -358,10 +397,43 @@ def login(browser):
     print("Connexion, réseau, compte désactivé et déconnexion : OK")
 
 
+def theme(browser):
+    tab, _ = page(browser, width=390, role="admin", signedOut=True)
+    tab.set_viewport_size({"width": 1366, "height": 850})
+    tab.emulate_media(color_scheme="dark")
+    tab.goto(URL + "/gestion.html")
+    expect(tab.locator("#lock-screen")).to_be_visible()
+    assert tab.locator("#login-btn").evaluate(
+        """button => button.getBoundingClientRect().right <=
+           document.querySelector('#lock-screen').getBoundingClientRect().right"""
+    )
+    tab.set_viewport_size({"width": 390, "height": 850})
+    expect(tab.locator("html")).to_have_attribute("data-gestion-theme", "dark")
+    bouton = tab.locator("#lock-screen [data-theme-toggle]")
+    expect(bouton).to_have_attribute("aria-pressed", "true")
+    bouton.click()
+    tab.reload()
+    expect(tab.locator("html")).to_have_attribute("data-gestion-theme", "light")
+    tab.fill("#email", "test@example.invalid")
+    tab.fill("#password", "exemple-fictif")
+    tab.click("#login-btn")
+    expect(tab.locator("#app")).to_be_visible()
+    tab.locator("#user-box [data-theme-toggle]").click()
+    expect(tab.locator("html")).to_have_attribute("data-gestion-theme", "dark")
+    module(tab, "caisse")
+    no_overflow(tab)
+    tab.set_viewport_size({"width": 1366, "height": 850})
+    module(tab, "stock")
+    no_overflow(tab)
+    tab.context.close()
+    print("Thème sombre, préférence système, mémorisation et bascule dans la gestion : OK")
+
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH", "/usr/bin/chromium"))
     public(browser)
     login(browser)
     management(browser)
+    theme(browser)
     assert not errors, errors
     print("Aucune exception JavaScript dans les parcours testés.")
