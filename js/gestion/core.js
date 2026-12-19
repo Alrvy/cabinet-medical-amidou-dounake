@@ -296,18 +296,73 @@
   }
 
   var vues = G.$("#views");
+  var contenu = G.$(".workspace-content", app);
+  var listesPagines = ".table-wrap > .stock-table > tbody, [data-lots]";
+  var paginations = new WeakMap();
+
+  function paginer(liste, renouveler) {
+    var lignes = Array.from(liste.children);
+    var listeTableau = liste.tagName === "TBODY";
+    var apres = listeTableau ? liste.closest("table") : liste;
+    var lot = mobile.matches ? 2 : 6;
+    var pagination = paginations.get(liste);
+
+    if (!pagination && lignes.length <= lot) return;
+    if (!pagination) {
+      var barre = document.createElement("nav");
+      barre.className = "liste-pages";
+      barre.setAttribute("aria-label", "Pagination de la liste");
+      barre.innerHTML = '<button type="button" class="btn btn--small btn--ghost">Précédent</button>' +
+        '<span role="status"></span>' +
+        '<button type="button" class="btn btn--small btn--ghost">Suivant</button>';
+      apres.after(barre);
+      pagination = { barre: barre, page: 0 };
+      paginations.set(liste, pagination);
+      barre.firstElementChild.addEventListener("click", function () {
+        pagination.page--;
+        paginer(liste);
+        if (barre.firstElementChild.disabled) barre.lastElementChild.focus();
+      });
+      barre.lastElementChild.addEventListener("click", function () {
+        pagination.page++;
+        paginer(liste);
+        if (barre.lastElementChild.disabled) barre.firstElementChild.focus();
+      });
+    }
+    if (renouveler) pagination.page = 0;
+    var pages = Math.max(1, Math.ceil(lignes.length / lot));
+    pagination.page = Math.min(Math.max(pagination.page, 0), pages - 1);
+    var debut = pagination.page * lot;
+    lignes.forEach(function (ligne, index) {
+      ligne.hidden = index < debut || index >= debut + lot;
+    });
+    var commandes = pagination.barre;
+    commandes.hidden = pages <= 1;
+    commandes.firstElementChild.disabled = pagination.page === 0;
+    commandes.lastElementChild.disabled = pagination.page === pages - 1;
+    commandes.children[1].textContent = "Page " + (pagination.page + 1) + " / " + pages;
+  }
+
+  mobile.addEventListener("change", function () {
+    G.$$(listesPagines, vues).forEach(function (liste) { paginer(liste, true); });
+  });
+
   new MutationObserver(function (mutations) {
-    var tables = new Set();
+    var tables = new Set(), listes = new Set();
     mutations.forEach(function (mutation) {
+      if (mutation.target.matches(listesPagines)) listes.add(mutation.target);
       var parent = mutation.target.closest("table");
       if (parent) tables.add(parent);
       mutation.addedNodes.forEach(function (element) {
         if (element.nodeType !== 1) return;
+        if (element.matches(listesPagines)) listes.add(element);
+        element.querySelectorAll(listesPagines).forEach(function (liste) { listes.add(liste); });
         if (element.matches("table")) tables.add(element);
         element.querySelectorAll("table").forEach(function (table) { tables.add(table); });
       });
     });
     tables.forEach(etiqueter);
+    listes.forEach(function (liste) { if (vues.contains(liste)) paginer(liste, true); });
   }).observe(vues, { childList: true, subtree: true });
   G.ouvrir = function (id, arg) {
     var m = G.modules.find(function (x) { return x.id === id; });
@@ -323,6 +378,7 @@
     // "view-off" (et non display:none) : les dialogues d'un onglet masqué restent utilisables depuis les autres
     G.modules.forEach(function (x) { if (x.el) x.el.classList.toggle("view-off", x.id !== id); });
     G.status("");
+    contenu.scrollTop = 0;
     try { localStorage.setItem("gestion_onglet", id); } catch (e) { /* stockage indisponible */ }
     if (m.show) m.show(arg);
   };
@@ -342,7 +398,6 @@
         G.ouvrir(m.id);
         afficherMenu(false);
         G.$("#module-title").focus({ preventScroll: true });
-        window.scrollTo({ top: 0, behavior: "instant" });
       });
       tabs.appendChild(b);
       var sec = document.createElement("section");

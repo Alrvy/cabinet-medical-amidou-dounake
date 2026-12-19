@@ -564,7 +564,7 @@
 
   function renderConsultations(list) {
     if (!list.length) return '<p class="small-muted">Aucune consultation.</p>';
-    return list.map(function (c) {
+    return '<div data-lots>' + list.map(function (c) {
       var cst = patient._constantes.find(function (k) { return k.consultation_id === c.id; });
       return '<article class="consult">' +
         '<header><strong>' + G.fmtDateTime(c.date) + '</strong> · ' + esc(c.medecin_nom || "") +
@@ -579,7 +579,7 @@
         (c.traitement ? '<p><span class="lbl">Traitement</span>' + G.nl2br(c.traitement) + '</p>' : "") +
         (c.notes ? '<p><span class="lbl">Notes</span>' + G.nl2br(c.notes) + '</p>' : "") +
         '</article>';
-    }).join("");
+    }).join("") + '</div>';
   }
 
   function renderOrdonnances(list) {

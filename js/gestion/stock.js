@@ -73,7 +73,7 @@
         '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn">Valider</button></div>' +
       '</form></dialog>' +
       // Historique
-      '<dialog id="dlg-history"><div class="form"><h2>Historique des mouvements</h2><ul class="history" id="history-list"></ul>' +
+      '<dialog id="dlg-history"><div class="form"><h2>Historique des mouvements</h2><ul class="history" id="history-list" data-lots></ul>' +
         '<div class="dialog-actions"><button type="button" class="btn" data-close>Fermer</button></div></div></dialog>';
 
     ["st-search", "st-cat", "st-state"].forEach(function (id) { $("#" + id, el).addEventListener("input", render); });

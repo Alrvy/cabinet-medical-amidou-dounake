@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = "http://localhost:8000"
+URL = os.getenv("CABINET_TEST_URL", "http://localhost:8000").rstrip("/")
 WIDTHS = (320, 360, 375, 390, 412, 768, 1024, 1366, 1920)
 ROLES = {
     "admin": ["patients", "imagerie", "rdv", "caisse", "stock", "utilisateurs"],
@@ -54,7 +54,7 @@ def page(browser, width=390, **fixture):
 
     context.set_default_timeout(5000)
     tab = context.new_page()
-    tab.route(re.compile(r"^https?://(?!localhost:8000/)"), route)
+    tab.route(re.compile(r"^https?://(?!" + re.escape(urlparse(URL).netloc) + r"/)"), route)
     tab.on("pageerror", lambda error: errors.append(str(error)))
     return tab, appointment
 
@@ -429,11 +429,40 @@ def theme(browser):
     print("Thème sombre, préférence système, mémorisation et bascule dans la gestion : OK")
 
 
+def pagination(browser):
+    for width, lot in ((1366, 6), (390, 2)):
+        tab, _ = page(browser, width=width, role="admin", stockLong=True, imagerieLongue=True)
+        tab.goto(URL + "/gestion.html")
+        module(tab, "stock")
+        lignes = tab.locator("#st-body tr:visible")
+        commandes = tab.locator("#view-stock .liste-pages")
+        expect(lignes).to_have_count(lot)
+        expect(commandes.get_by_role("button", name="Précédent")).to_be_disabled()
+        commandes.get_by_role("button", name="Suivant").click()
+        expect(lignes.first).to_contain_text(f"Article fictif {lot + 1:02}")
+        expect(commandes.get_by_role("status")).to_contain_text("Page 2")
+        tab.fill("#st-search", "Article fictif 12")
+        expect(lignes).to_have_count(1)
+        expect(lignes.first).to_contain_text("Article fictif 12")
+        expect(commandes).to_be_hidden()
+        assert tab.evaluate("document.documentElement.scrollHeight <= innerHeight"), tab.viewport_size
+        module(tab, "imagerie")
+        examens = tab.locator(".imagerie-examen")
+        expect(examens).to_have_count(lot)
+        tab.click("#imagerie-suivant")
+        expect(examens.first).to_contain_text(f"Examen fictif {lot + 1}")
+        tab.click("#imagerie-precedent")
+        expect(examens.first).to_contain_text("Examen fictif 1")
+        tab.context.close()
+    print("Pagination du stock et de l’imagerie sur ordinateur et téléphone, filtre et hauteur de la page : OK")
+
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH", "/usr/bin/chromium"))
     public(browser)
     login(browser)
     management(browser)
+    pagination(browser)
     theme(browser)
     assert not errors, errors
     print("Aucune exception JavaScript dans les parcours testés.")
