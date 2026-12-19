@@ -24,6 +24,20 @@
     paiements: [{ id, patient_id: id, numero: 1, date: today, patient_nom: "Camille Exemple", mode: "especes", total: 2500, lignes: [{ libelle: "Acte fictif", prix: 2500, quantite: 1 }] }],
     journal: [{ date: today, action: "Essai fictif" }]
   };
+  if (cfg.stockLong) {
+    data.articles = Array.from({ length: 12 }, (_, index) => ({
+      ...data.articles[0],
+      id: "article-" + index,
+      nom: "Article fictif " + String(index + 1).padStart(2, "0")
+    }));
+  }
+  if (cfg.imagerieLongue) {
+    data.examens_imagerie = Array.from({ length: 8 }, (_, index) => ({
+      ...data.examens_imagerie[0],
+      id: "examen-" + index,
+      libelle: "Examen fictif " + (index + 1)
+    }));
+  }
   window.fixtureLongue = () => {
     lignes.push(...Array.from({ length: 30 }, (_, i) => ({ medicament: "Élément fictif " + (i + 1), posologie: "Description fictive ".repeat(5) })));
   };
@@ -45,6 +59,7 @@
       let write;
       const filtres = {};
       let affichageVide = false;
+      let plage;
       const query = {
         then(resolve) {
           const rows = affichageVide ? [] : data[table] || [];
@@ -54,7 +69,7 @@
             if (write?.method === "insert") rows.unshift({ id: "examen-" + rows.length, patients: patient, ...write.values });
             if (write?.method === "update") rows.filter(correspond).forEach(row => Object.assign(row, write.values));
             const resultats = rows.filter(correspond);
-            return resolve({ data: single ? resultats[0] : resultats });
+            return resolve({ data: single ? resultats[0] : plage ? resultats.slice(plage[0], plage[1] + 1) : resultats });
           }
           if (table === "constantes" || table === "consultations") {
             if (write?.method === "insert") {
@@ -88,9 +103,10 @@
           resolve({ data: single ? rows[0] || null : rows, count: rows.length });
         }
       };
-      for (const method of ["select", "neq", "lte", "gte", "lt", "gt", "in", "order", "limit", "range"]) {
+      for (const method of ["select", "neq", "lte", "gte", "lt", "gt", "in", "order", "limit"]) {
         query[method] = () => query;
       }
+      query.range = (debut, fin) => { plage = [debut, fin]; return query; };
       query.eq = (clé, valeur) => { filtres[clé] = valeur; return query; };
       query.or = filtre => { affichageVide = filtre.includes("introuvable"); return query; };
       for (const method of ["single", "maybeSingle"]) {

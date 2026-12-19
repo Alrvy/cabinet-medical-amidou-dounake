@@ -157,7 +157,8 @@ dialog { max-height: 94vh; overflow-y: auto; }
   --sidebar-width: 232px;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
 }
 #gestion-sidebar {
   position: sticky;
@@ -192,7 +193,7 @@ dialog { max-height: 94vh; overflow-y: auto; }
 #gestion-sidebar :focus-visible { outline-color: #a6ead9; }
 #tabs .tab__count:not(:empty) { margin-left: auto; background: #d7eee7; color: #103c36; font-size: .7rem; padding: 0 .42rem; }
 #module-menu, #menu-close { display: none; }
-.workspace { min-width: 0; }
+.workspace { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 .workspace-header {
   position: sticky;
   top: 0;
@@ -213,7 +214,7 @@ dialog { max-height: 94vh; overflow-y: auto; }
 .workspace-header .icon-btn, #menu-close { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; flex: none; color: var(--primary-dark); }
 .workspace-header #module-menu, #gestion-sidebar #menu-close { display: none; }
 #module-title { font-size: clamp(1.2rem, 2.4vw, 1.7rem); line-height: 1.2; color: var(--primary-dark); overflow-wrap: anywhere; }
-.workspace-content { max-width: 1530px; margin: 0 auto; padding: 0 var(--gutter) 1.5rem; }
+.workspace-content { width: 100%; max-width: 1530px; margin: 0 auto; padding: 0 var(--gutter) 1rem; overflow: auto; overscroll-behavior: contain; }
 #sync-status { padding-top: .7rem; }
 #sync-status:empty { display: none; }
 .workspace-content .toolbar { margin: 1rem 0 .8rem; }
@@ -303,7 +304,8 @@ dialog { max-height: 94vh; overflow-y: auto; }
   .gestion-page dialog .form { padding: 1rem; }
   .gestion-page .dialog-actions > button { flex: 1 1 auto; }
   .gestion-page .stock-table, .gestion-page .stock-table tbody, .gestion-page .stock-table tr { display: block; }
-  .gestion-page .stock-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gestion-page .stock-table { position: relative; }
+  .gestion-page .stock-table thead { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .gestion-page .stock-table tbody tr { padding: .5rem .6rem; }
   .gestion-page .stock-table tbody tr + tr { border-top: 1px solid var(--border); }
   .gestion-page .workspace-content .stock-table td { display: block; padding: .35rem .35rem; border: 0; white-space: normal; width: auto; }
@@ -394,3 +396,18 @@ dialog { max-height: 94vh; overflow-y: auto; }
 [data-gestion-theme="dark"] .badge--ok { background: #294d37; color: #b0edc4; }
 [data-gestion-theme="dark"] :is(.badge--low, .badge--soon) { background: #493d26; color: #f6d595; }
 [data-gestion-theme="dark"] :is(.badge--out, .badge--exp) { background: var(--danger-soft); color: var(--danger-ink); }
+
+.gestion-page:has(#app:not(.hidden)) { min-height: 0; height: 100dvh; overflow: hidden; }
+.liste-pages {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem .75rem;
+  padding: .55rem;
+  color: var(--muted);
+  font-size: .85rem;
+}
+.liste-pages button:disabled, .imagerie-pages button:disabled { opacity: .55; cursor: default; }
+html:has(.gestion-page #app:not(.hidden)) { overflow: hidden; }
+.gestion-page .toast:not(.is-visible) { transform: translate(-50%, 0); }

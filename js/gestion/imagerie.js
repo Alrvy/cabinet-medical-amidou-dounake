@@ -5,7 +5,7 @@
   var types = { radiographie: "Radiographie", echographie: "Échographie" };
   var statuts = { demande: "Demandé", realise: "Réalisé", annule: "Annulé" };
   var badges = { demande: "badge--low", realise: "badge--ok", annule: "badge--out" };
-  var taille = 25;
+  var mobile = matchMedia("(max-width: 900px)");
   var el, registre, patient, examens, page, requete = 0;
   function modifier() { return G.peut("admin", "medecin"); }
 
@@ -95,11 +95,13 @@
   }
 
   async function charger() {
+    var taille = mobile.matches ? 2 : 6;
     var numero = ++requete;
     var root = el;
     var etat = $("#imagerie-etat", root);
     etat.textContent = "Chargement des examens…";
-    $("#imagerie-pages", root).classList.add("hidden");
+    $("#imagerie-precedent", root).disabled = true;
+    $("#imagerie-suivant", root).disabled = true;
     $("#imagerie-liste", root).replaceChildren();
     var type = $("#imagerie-type", root).value, statut = $("#imagerie-statut", root).value;
     var query = G.db.from("examens_imagerie")
@@ -122,6 +124,7 @@
       $("#imagerie-pages", root).classList.toggle("hidden", page === 0 && !suivant);
     } catch (erreur) {
       if (numero !== requete || !root.isConnected) return;
+      $("#imagerie-precedent", root).disabled = page === 0;
       etat.textContent = /PGRST205|42P01/.test(erreur.code || "")
         ? "Le module Imagerie attend l’installation de la migration Supabase 004."
         : G.errMsg(erreur);
@@ -189,6 +192,12 @@
     $("#imagerie-statut", el).value = "";
     charger();
   }
+
+  mobile.addEventListener("change", function () {
+    if (!el || !el.isConnected || !el.getClientRects().length) return;
+    page = 0;
+    charger();
+  });
 
   G.afficherImagerie = afficher;
 
