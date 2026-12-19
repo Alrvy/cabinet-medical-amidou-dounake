@@ -3,12 +3,13 @@
 //   nom : gerer-utilisateurs   → coller ce fichier → Deploy
 //
 // Actions (POST JSON) :
-//   { action: "creer", email, password, nom, role }
+//   { action: "inviter", email, nom, role }
 //   { action: "modifier", id, nom?, role?, actif? }
 //   { action: "motdepasse", id, password }
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const INVITATION_URL = "https://alrvy.github.io/cabinet-medical-amidou-dounake/invitation.html";
 const ROLES = ["admin", "medecin", "infirmier", "secretaire"];
 
 const cors = {
@@ -55,29 +56,30 @@ Deno.serve(async (req) => {
   const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
   try {
-    // ---------- Créer un compte ----------
-    if (body.action === "creer") {
+    // ---------- Inviter un membre du personnel ----------
+    if (body.action === "inviter") {
       const email = str(body.email).toLowerCase();
-      const password = str(body.password);
       const nom = str(body.nom);
       const role = str(body.role);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "E-mail invalide." }, 400);
-      if (password.length < 8) return json({ error: "Le mot de passe doit faire au moins 8 caractères." }, 400);
       if (nom.length < 2) return json({ error: "Nom obligatoire." }, 400);
       if (!ROLES.includes(role)) return json({ error: "Rôle invalide." }, 400);
 
-      const { data: cree, error } = await admin.auth.admin.createUser({
-        email, password, email_confirm: true, user_metadata: { nom },
+      const { data: cree, error } = await admin.auth.admin.inviteUserByEmail(email, {
+        redirectTo: INVITATION_URL, data: { nom },
       });
       if (error || !cree?.user) {
         const msg = /already|registered|exists/i.test(error?.message ?? "")
-          ? "Un compte existe déjà avec cet e-mail." : (error?.message ?? "Création impossible.");
+          ? "Un compte existe déjà avec cet e-mail." : (error?.message ?? "Envoi de l’invitation impossible.");
         return json({ error: msg }, 400);
       }
       const { error: pErr } = await admin.from("profils").insert({ id: cree.user.id, email, nom, role });
       if (pErr) {
-        await admin.auth.admin.deleteUser(cree.user.id);
-        return json({ error: "Création du profil impossible : " + pErr.message }, 500);
+        const { error: annulation } = await admin.auth.admin.deleteUser(cree.user.id);
+        if (annulation) {
+          return json({ error: "Le profil n’a pas été créé et l’invitation n’a pas pu être annulée. Vérifiez le compte dans Supabase avant de réessayer." }, 500);
+        }
+        return json({ error: "Le profil n’a pas été créé. Le lien envoyé a été invalidé. Réessayez." }, 500);
       }
       return json({ ok: true, id: cree.user.id });
     }

@@ -51,6 +51,14 @@ L’âge déclaré est facultatif. Il peut être saisi en années ou en mois. Un
 
 Pour une installation déjà en service, appliquer la [migration 005](supabase/005_age_patients.sql) avant de publier l’interface correspondante.
 
+## Invitations du personnel
+
+Dans **Utilisateurs**, l’administrateur renseigne le nom, le rôle et l’adresse e-mail. La personne invitée choisit son mot de passe depuis le lien reçu. La fonction serveur crée le profil avec le rôle sélectionné.
+
+1. Dans Supabase, ajouter `https://alrvy.github.io/cabinet-medical-amidou-dounake/invitation.html` sous **Authentication → URL Configuration → Redirect URLs**.
+2. Dans **Authentication → Email Templates**, vérifier que **Invite user** utilise `{{ .ConfirmationURL }}`. Configurer un SMTP personnalisé sous **Authentication → SMTP Settings** pour inviter les adresses du personnel. Le service SMTP intégré de Supabase limite l’envoi aux adresses autorisées du projet.
+3. Redéployer la fonction `gerer-utilisateurs` et publier le frontend dans la même fenêtre de mise en service. Vérifier de bout en bout avec une adresse de test contrôlée par le cabinet.
+
 ## Lancer en local
 
 Double-cliquer sur `index.html` ou `gestion.html`, ou :

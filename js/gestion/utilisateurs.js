@@ -39,14 +39,13 @@
         '<tbody id="jr-body"></tbody></table></div></div>' +
       // Création
       '<dialog id="dlg-usr"><form class="form" id="form-usr" method="dialog">' +
-        '<h2>Nouvel utilisateur</h2>' +
+        '<h2>Inviter un utilisateur</h2>' +
         '<label>Nom complet *<input name="nom" required placeholder="Ex : Mariam Coulibaly"></label>' +
         '<label>E-mail *<input name="email" type="email" required autocomplete="off"></label>' +
         '<label>Rôle *<select name="role">' + roleOptions("secretaire") + '</select></label>' +
-        '<label>Mot de passe provisoire * (8 caractères min.)<input name="password" type="text" minlength="8" required autocomplete="off"></label>' +
-        '<p class="small-muted">Communiquez ce mot de passe à la personne en main propre. Vous pourrez le réinitialiser à tout moment.</p>' +
+        '<p class="small-muted">Un e-mail permettra à la personne de choisir son mot de passe.</p>' +
         '<p class="form__error" role="alert" id="usr-form-err"></p>' +
-        '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn" id="usr-submit">Créer le compte</button></div>' +
+        '<div class="dialog-actions"><button type="button" class="btn btn--ghost" data-close>Annuler</button><button class="btn" id="usr-submit">Envoyer l’invitation</button></div>' +
       '</form></dialog>' +
       // Mot de passe
       '<dialog id="dlg-pwd"><form class="form" id="form-pwd" method="dialog">' +
@@ -61,7 +60,6 @@
     $("#usr-add", el).addEventListener("click", function () {
       var f = $("#form-usr", el);
       f.reset();
-      f.elements.password.value = motDePasse();
       $("#usr-form-err", el).textContent = "";
       $("#dlg-usr", el).showModal();
     });
@@ -107,7 +105,7 @@
       try {
         if (r.error.context && r.error.context.json) msg = (await r.error.context.json()).error || msg;
       } catch (e) { /* réponse non JSON */ }
-      if (/Failed to send|not found|404/i.test(msg)) msg = "La fonction serveur « gerer-utilisateurs » n'est pas déployée sur Supabase.";
+      if (r.error.context && r.error.context.status === 404) msg = "La fonction serveur « gerer-utilisateurs » n'est pas déployée sur Supabase.";
       return { error: msg };
     }
     return r.data || {};
@@ -146,13 +144,21 @@
   async function creer(e) {
     e.preventDefault();
     var d = G.lireForm(e.target), btn = $("#usr-submit", el);
+    if (btn.disabled) return;
     btn.disabled = true;
-    var r = await appeler({ action: "creer", nom: d.nom, email: d.email, role: d.role, password: d.password });
-    btn.disabled = false;
-    if (r.error) { $("#usr-form-err", el).textContent = r.error; return; }
-    $("#dlg-usr", el).close();
-    G.toast("Compte créé pour " + d.nom + ".");
-    charger();
+    var err = $("#usr-form-err", el);
+    err.textContent = "";
+    try {
+      var r = await appeler({ action: "inviter", nom: d.nom, email: d.email, role: d.role });
+      if (r.error) { err.textContent = r.error; return; }
+      $("#dlg-usr", el).close();
+      G.toast("Invitation envoyée à " + d.email + ".");
+      charger();
+    } catch (error) {
+      err.textContent = G.errMsg(error);
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   async function modifier(id, maj) {

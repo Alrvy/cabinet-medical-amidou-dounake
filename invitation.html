@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#dce9e2">
+  <title>Invitation — Cabinet Médical Amidou Dounake</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/gestion.css?v=refonte-2">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/gestion/invitation.js" defer></script>
+</head>
+<body class="stock-page gestion-page">
+  <main class="lock container">
+    <img src="img/logo.svg" alt="" width="48" height="60" style="margin: 0 auto 1rem">
+    <p>Cabinet Médical Amidou Dounake</p>
+    <h1>Choisir mon mot de passe</h1>
+    <p id="invitation-etat" role="status">Vérification de l’invitation…</p>
+    <form class="form hidden" id="invitation-form">
+      <label>Nouveau mot de passe<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Confirmer le mot de passe<input name="confirmation" type="password" minlength="8" autocomplete="new-password" required></label>
+      <p class="form__error" id="invitation-erreur" role="alert"></p>
+      <button type="submit" class="btn">Enregistrer le mot de passe</button>
+    </form>
+    <p><a href="gestion.html">Ouvrir la connexion</a></p>
+  </main>
+</body>
+</html>
